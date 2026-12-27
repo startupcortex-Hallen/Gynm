@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#F4F6EE" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#080B08" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <title>VETOR — aplicativo de treinos</title>
+    <style>
+      :root { color-scheme: light dark; --bg: #F4F6EE; --surface: #FCFDF9; --border: #D4DCCA; --text: #12170F; --muted: #586454; --accent: #3D6300; --on-accent: #FFFFFF; --accent-soft: #D8F59A; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #080B08; --surface: #101711; --border: #243229; --text: #F3F7EF; --muted: #9EAD9A; --accent: #C8FF3D; --on-accent: #172000; --accent-soft: #2C3F08; } }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: 'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif; overscroll-behavior-y: none; }
+      main { max-width: 560px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top, 0px)) 20px calc(36px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 18px; }
+      header { display: grid; gap: 6px; }
+      .brand { display: inline-flex; align-items: center; gap: 10px; font-family: 'Sora', 'Manrope', system-ui, sans-serif; font-weight: 800; letter-spacing: 0.18em; font-size: 22px; }
+      .mark { width: 44px; height: 44px; border-radius: 15px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 22px; letter-spacing: 0; }
+      .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+      h1 { font-family: 'Sora', 'Manrope', system-ui, sans-serif; font-size: 30px; line-height: 1.15; letter-spacing: -0.03em; margin: 6px 0 0; }
+      p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+      .cards { display: grid; gap: 12px; }
+      a.card { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); color: inherit; text-decoration: none; box-shadow: 0 12px 30px -24px rgba(0, 0, 0, 0.45); transition: transform 160ms ease, border-color 160ms ease; }
+      a.card:active { transform: scale(0.985); }
+      a.card:hover { border-color: var(--accent); }
+      .icon { width: 50px; height: 50px; border-radius: 16px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 24px; flex-shrink: 0; }
+      .card-title { font-family: 'Sora', 'Manrope', system-ui, sans-serif; font-weight: 700; font-size: 16px; }
+      .card-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+      .chev { margin-left: auto; color: var(--muted); font-size: 20px; }
+      .note { padding: 14px 16px; border-radius: 16px; background: var(--surface); border: 1px dashed var(--border); font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+      .note strong { color: var(--text); }
+      footer { color: var(--muted); font-size: 11.5px; line-height: 1.5; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand"><span class="mark">V</span> VETOR</div>
+        <div class="eyebrow">Aplicativo particular de treinos</div>
+        <h1>Seu treino, no seu ritmo.</h1>
+        <p>Versão web do VETOR. Abra no navegador do celular ou do computador — o app do aluno funciona direto no navegador e pode ser instalado como atalho na tela inicial.</p>
+      </header>
+
+      <div class="cards">
+        <a class="card" href="./app/">
+          <span class="icon">🏋️</span>
+          <span>
+            <span class="card-title">App do aluno</span>
+            <span class="card-sub" style="display:block">Meu Treino, calendário, sessão ao vivo, evolução, anatomia 2D/3D</span>
+          </span>
+          <span class="chev">›</span>
+        </a>
+        <a class="card" href="./anatomia/">
+          <span class="icon">🧍</span>
+          <span>
+            <span class="card-title">Anatomia 3D</span>
+            <span class="card-sub" style="display:block">Corpo humano interativo com destaque muscular (Open Anatomy 3D)</span>
+          </span>
+          <span class="chev">›</span>
+        </a>
+        <a class="card" href="https://github.com/startupcortex-Hallen/Gynm">
+          <span class="icon">📦</span>
+          <span>
+            <span class="card-title">Repositório no GitHub</span>
+            <span class="card-sub" style="display:block">Código-fonte, documentação (docs/PROJETO.md) e instruções de deploy</span>
+          </span>
+          <span class="chev">›</span>
+        </a>
+      </div>
+
+      <div class="note">
+        <strong>Painel da proprietária e do personal trainer:</strong> o painel de gestão usa rotas de servidor (Next.js) e chave de serviço protegida no backend, por isso não é publicado no GitHub Pages. O deploy dele é feito em Vercel/Docker conforme <code>docs/DEPLOYMENT.md</code>; no celular, use o <strong>App do aluno</strong> acima. A proprietária e o personal não têm “Meu Treino” no app — eles montam e atribuem os treinos pelo painel.
+      </div>
+
+      <footer>
+        Modelos anatômicos: BodyParts3D © DBCLS (CC BY 4.0); Human Reference Atlas / HuBMAP (CC BY 4.0); MakeHuman (CC0); open-anatomy-3d (CC BY 4.0). Código do visualizador: MIT.
+      </footer>
+    </main>
+  </body>
+</html>

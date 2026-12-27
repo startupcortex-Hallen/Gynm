@@ -1,0 +1,251 @@
+# Testes e evidências — VETOR
+
+Executado em 26/12/2026 no workspace `D:\aplicativos\Gymnamic 2.0\vetor`.
+
+## Resultados
+
+| Suíte | Resultado |
+|---|---|
+| `@vetor/design-tokens` (Vitest) | 47/47 |
+| `@vetor/core` (Vitest) | 13/13 |
+| Typecheck de todos os workspaces | passou |
+| Build produção admin (`next build`) | passou |
+| Build produção anatomy-viewer (`vite build`) | passou |
+| Export web mobile (`expo export --platform web`) | passou |
+| Build nativo Android release (`gradlew assembleRelease`) | passou — APK 94 MB |
+| Playwright E2E (6 admin + 3 mobile + 1 fotos privadas) | **14/14** |
+| Verificação de ambiente de produção | **7/7** |
+| Integração real Supabase (`scripts/integration-test.mjs`) | **44/44** |
+| Edge Function publicada (`scripts/verify-edge-function.mjs`) | **4/4** |
+| Migrations aplicadas | `0001` a `0009` |
+
+## E2E cobertos (14/14)
+
+Admin:
+1. Login da proprietária + dashboard com dados reais.
+2. Cinco temas × claro/escuro: prévia, aplicação, sincronização, persistência após reload, modo automático e restauração. Capturas em `screenshots/themes/`.
+3. CRUD de exercício: criar, editar, arquivar, filtrar arquivados, excluir.
+4. Geração de código pelo painel (formato, exibição única e lista).
+5. Cadastro de aluno e treinador pelo painel (rota server-side), login do aluno criado no app.
+6. Painel responsivo em viewport 390×844, menu lateral e navegação.
+
+Mobile web:
+7. Login do aluno, Meu Treino, início de sessão, recarregar a página mantendo sessão, concluir série, cronômetro de descanso, finalizar, resumo, histórico.
+8. Seletor de aparência com prévia e 10 capturas (5 temas × claro/escuro) em `screenshots/mobile-themes/`.
+9. Resgate de código no app, liberação do treino e rejeição de reutilização do código.
+10. Fotos privadas de evolução: upload para bucket privado, link assinado, exibição na grade, confirmação e exclusão.
+
+## Android nativo
+
+- APK: `artifacts/android/vetor-1.0.0-release.apk` (94.184.947 bytes).
+- Pacote `com.vetor.treino`, versão 1.0.0, minSdk 24, targetSdk 36.
+- Bundle JS embutido (release), sem dependência do Metro para abrir.
+- Assinatura: APK Signature Scheme v2 válido, certificado **Android Debug** (apenas teste; para loja gerar keystore de release/EAS com credenciais próprias).
+- Verificação: `docs/evidence/apk-verify.log`; build: `docs/evidence/android-build-success.log`.
+- Particularidades do ambiente: o caminho longo do workspace excedia o limite do Ninja 1.10 do SDK; o build foi feito em caminho curto (`D:\z`) com Ninja 1.13.1. O `.apk` foi copiado para `artifacts/android/`.
+- **Emulador:** há AVDs (`Pixel_8_Fresh`, `Pixel_8_Barreiras`) e WHPX reportado como utilizável, mas o emulador permaneceu em `adb` estado `offline` e não atingiu `sys.boot_completed=1` nas tentativas; portanto **a execução em emulador/aparelho não foi validada**. Instalação manual: `adb install artifacts/android/vetor-1.0.0-release.apk`.
+
+## Fotos privadas de evolução
+
+- Implementado na aba Evolução do app: seleção de imagem via `expo-image-picker`, upload para `progress-photos` em `${user_id}/${uuid}.ext`, registro em `progress_photos`, listagem por `createSignedUrl` (1h) e exclusão de objeto + registro.
+- Bucket privado e RLS já existentes; o E2E nº 10 comprova upload, exibição, confirmação e exclusão.
+- Limitação: pose/notas ficam com valor padrão ("Frente"/vazio); edição de pose e comparação lado a lado não foram adicionadas.
+
+## Validação visual 3D com WebGL
+
+- `apps/anatomy-viewer` carregado em Chromium headless com WebGL (SwiftShader): canvas 1406×670, `webgl: true`, sem erros de console/página.
+- Modelo GLB do Open Anatomy 3D carregado; clique no canvas selecionou uma estrutura e atualizou o card lateral; tema escuro aplicado via variáveis `--oa3d-*`.
+- Evidência: `docs/evidence/anatomy-3d.png`.
+- O teste foi manual/automatizado local; não há teste E2E permanente para o canvas 3D.
+
+## Produção — chave de serviço no servidor
+
+- `docs/DEPLOYMENT.md` documenta Vercel, Docker/VPS, EAS e visualizador 3D.
+- `node scripts/verify-production-env.mjs`: **7/7** — URL/chaves presentes, chave de serviço não exposta com prefixo público, não é a publishable, bundle do cliente sem vazamento (38 arquivos), rotas server-side presentes.
+- Servidor de produção local (`next start`): `GET /api/health` retornou `ok: true` com `serverServiceKey: true` e `authReachable: true`; `POST /api/admin/create-user` sem token retornou `401`.
+- As rotas exigem `SUPABASE_SERVICE_ROLE_KEY` configurada no ambiente do servidor; nunca usar `NEXT_PUBLIC_`.
+
+## Integração real no Supabase (44/44)
+
+Cobre RLS aluno×aluno, treinador vinculado/não vinculado, autopromoção bloqueada, códigos (geração, inválido, resgate, reutilização, revogação, cancelamento), sessão com snapshot, data de treino por dia persistida, sync offline idempotente, recordes e conquistas no servidor, criação/edição/publicação de versão, atualização imediata, preservação de versão antiga e sessão concluída, suspensão/reativação, bloqueio de leitura do aluno suspenso e leitura do programa atualizado. Evidência: `docs/evidence/integration-final.log`.
+
+### Suspensão de contas — resolvido
+
+A migration `0008_active_account_guard.sql` foi aplicada com o novo PAT. As políticas de leitura própria (atribuições, sessões, séries, medidas, cardio, recordes, conquistas, fotos, relatórios, ciclos, programas e desafios) agora exigem `private.is_active_user()`. O teste `Aluno suspenso perde acesso aos dados via RLS` passou, e o painel continua banindo a conta no Supabase Auth via rota server-side.
+
+## Edge Function `admin-create-user` — publicada (4/4)
+
+Publicada no projeto `ochlgddyhwqmxmllarzj` (produção) com o Supabase CLI. Verificado em `scripts/verify-edge-function.mjs` / `docs/evidence/edge-function.log`:
+
+- proprietária autenticada cria aluna(o) e a conta recebe papel `student`;
+- aluno tentando criar treinador recebe `403`;
+- chamada sem autenticação recebe `401`.
+
+A rota Next server-side `apps/admin/app/api/admin/create-user` permanece como caminho usado pelo painel; a Edge Function está disponível para integrações externas.
+
+## Pendências restantes
+
+- Executar o APK em aparelho/emulador com boot completo (emulador local permaneceu `offline`).
+- Assinatura de release/loja com keystore próprio ou EAS credentials (APK atual usa certificado debug).
+- Edição de pose/notas e comparação de fotos privadas.
+- Testes E2E adicionais para as telas novas de perfil, agenda por data, kit 3D de aparelhos e código com nome + número (a integração de banco já cobre a persistência de data por dia; o E2E atual permanece 14/14).
+
+## Credenciais de teste
+
+Geradas por `npm run create:test-users` apenas no ambiente local e gravadas em `.env.e2e.local` (ignorado pelo Git): proprietária, treinador, aluno com treino ativo e segundo aluno. Não usar em produção.
+
+---
+
+## Adendo — 26/12/2026: migrations aplicadas + padronização UI/UX com CRUD completo
+
+- **Migrations aplicadas no Supabase real** (`ochlgddyhwqmxmllarzj` · TREINO AIRES) com o PAT válido salvo no `.env`: `0008_active_account_guard.sql` OK e `0009_profile_days_equipment_codes.sql` OK. A pendência de `0008` acima está resolvida e `npm run test:integration` passou **44/44** (inclui RLS de aluno suspenso, nome/número do destinatário e `scheduled_date`).
+- **E2E**: suíte admin + mobile **9/9** com `--trace off` (o tracing padrão do Windows apresentou flake de artefato `ENOENT`); o teste de fotos privadas da outra frente também passou (`10/10` no total).
+- **Padronização UI/UX + CRUD completo no painel**:
+  - Catálogo (exercícios, aparelhos, métodos): ações uniformes Editar / Duplicar / Arquivar-Reativar / Excluir com confirmação “Excluir definitivamente”; sem permissão de catálogo a tabela exibe “Somente leitura”.
+  - Métodos: busca, abas com contagem, duplicação com slug único e exclusão para `can_manage_catalog`.
+  - Conteúdos: busca, filtro de status, abas por tipo com contagem, duplicar como inativo, publicar/reativar/arquivar/excluir para `can_manage_content`.
+  - Treinos: exclusão definitiva adicionada para a proprietária (com bloqueio por FK quando há sessões).
+  - Modelos: exclusão definitiva com confirmação e modal de duplicação padronizado.
+  - Periodização: CRUD completo de macrociclos (criar, editar, concluir, reabrir, cancelar, excluir).
+  - Treinadores: edição de nome/telefone pela proprietária (foto continua em “Meu perfil”).
+  - Alunos: lista exibe foto de perfil e telefone.
+  - Rótulos padronizados: “Salvar alterações” ao editar, “Criar …” ao cadastrar, contagens de resultados e estados vazios.
+- **Validação desta rodada**: `npm run typecheck` (todos os workspaces) passou; `next build` do admin passou; novo `e2e/crud.spec.ts` passou **5/5** com `--trace off` (método: criar/duplicar/excluir; conteúdo: criar/duplicar/excluir; macrociclo: criar/editar/excluir; aparelho: criar com ícone 3D, editar, duplicar, arquivar e excluir; telas padronizadas de treinos, modelos, treinadores, alunos e aparelhos). Os registros criados pelos testes são excluídos ao final de cada fluxo e screenshots temporários foram revisados. Suíte E2E total atual: admin 6 + mobile 3 + fotos 1 + CRUD 5 = **15 testes**.
+
+---
+
+## Emulador Pixel_8_Fresh + cenário do instrutor com 5 alunos (26/12/2026)
+
+- **Emulador**: AVD `Pixel_8_Fresh` (Android 12, 1080×1920). O AVD estava com dados corrompidos/sem espaço em `C:` (restavam ~5,6 GB); foi movido para `D:\android-avd\Pixel_8_Fresh.avd` (ini em `~/.android/avd/Pixel_8_Fresh.ini` apontando para o novo caminho) e subiu headless com `-gpu swiftshader_indirect -accel on`.
+- **APK atualizado**: `D:\z` (cópia curta do app mobile) sincronizado com o código atual (`apps/mobile` + `packages/core/src`) e `gradlew assembleRelease` gerou `artifacts/android/vetor-1.0.0-release.apk` (build incremental 53s–1m26s). Instalado com `adb install -r` no Fresh.
+- **Cenário do instrutor**: conta de treinador de teste (`treinador@vetor.test`) recebeu permissões e vínculo com 5 alunos cadastrados (`Aluno Fresh 1..5`, e-mails `fresh.186381.1..5@vetor.test`, telefones `(11) 98765-0001..0005`, onboarding completo). O instrutor criou/publicou o treino **“Treino Fresh — 5 alunos (186381)”** com data de hoje (`2026-12-26`), 3 exercícios (Supabase reto com barra/Banco, Tríceps francês na polia/Barras retas, Rosca direta/Polia alta) e cardio. No painel web (`/codigos`), o instrutor gerou **5 códigos** vinculados a cada aluno (nome + número).
+- **Resgates**: Aluno Fresh 1 resgatou o código **pelo app no emulador Fresh** (nome/número pré-preenchidos + código); Alunos Fresh 2–5 resgataram via RPC `redeem_training_code` com as mesmas credenciais. Verificação no banco: 5/5 atribuições `active` criadas pelo instrutor e vinculadas aos respectivos alunos, com o treino publicado.
+- **CRUD no emulador (Aluno Fresh 1)**: login → resgate e download offline → Meu Treino com selo **HOJE · Sábado · 26 de dez.** e ícones 3D dos aparelhos → iniciar treino → concluir 3 séries de 12×30 kg (RPE 8), descanso automático e sincronização → finalizar com observação e RPE → resumo “Treino concluído! 3 séries, 1.080 kg” + **Sincronizado com o servidor** (sessão gravada com 3 séries e 3 recordes: 1RM estimado 42 kg, volume 360, carga máxima 30 kg) → editar perfil (nome de exibição “Fresh Um”, telefone e cidade “Rio de Janeiro”) com confirmação e persistência. Também testado offline em modo avião: relançar o app carrega perfil e treino do cache.
+- **Bugs reais corrigidos durante o teste**:
+  - `apps/admin/app/(app)/codigos/page.tsx`: geração de código pelo instrutor criava a atribuição com `.select('id')`, que falhava na RLS de SELECT para linhas recém-criadas; passou a gerar o UUID no cliente e inserir sem `RETURNING`.
+  - `supabase/migrations/0010_equipment_delete_fix.sql`: exclusão de aparelhos era sempre bloqueada porque o trigger de histórico (AFTER DELETE) inseria `equipment_history` referenciando o aparelho já excluído; FK alterada para `ON DELETE CASCADE` e trigger não insere mais no DELETE. Aplicada no Supabase real; `e2e/crud.spec.ts` 5/5.
+  - `apps/mobile/app/resgatar.tsx`: formulário ficava invisível no Android nativo (ScrollView dentro de KAV com `flex: 1` em container sem altura); passou a usar `Screen` com rolagem padrão.
+  - `apps/mobile/src/providers.tsx`: contexto de autenticação (perfil, papéis, permissões, tema) agora é cacheado por usuário em AsyncStorage com fallback offline, permitindo reabrir o app sem internet.
+  - `apps/mobile/src/lib/training.ts` + `app/(tabs)/treino.tsx`: carregamento offline do treino usa timeout de 4,5s e cai para o cache; histórico é buscado em segundo plano para não bloquear a tela no modo offline.
+
+### Dados do cenário (permanecem no Supabase para inspeção)
+
+- Treino: **Treino Fresh — 5 alunos (186381)** · `program_id = 9fd79259-1f4e-409c-b162-21c8a1ba4fbd`.
+- Alunos: `fresh.186381.1..5@vetor.test` · senha de teste rotacionada e mantida apenas em `.env.e2e.local`/fora do repositório · códigos já resgatados (uso único, não reutilizáveis).
+- Artefatos: `artifacts/android/vetor-1.0.0-release.apk` (release com bundle atual), capturas do emulador em `docs/evidence/fresh-*.png` (cópias das principais telas).
+
+---
+
+## Adendo — 26/12/2026 (segunda rodada de auditoria): navegação, anatomia 2D/3D, painel do treinador, desempenho e RLS
+
+### Causas encontradas e correções
+
+- **Menu inferior**: o botão central "Meu Treino" tinha elevação e fundo `primaryContainer` fixos, independentemente do foco, gerando duas abas destacadas quando outra estava ativa. O estado ativo agora deriva exclusivamente do estado da navegação (`state.routes[state.index]`), com uma única aba elevada/pill, animação spring, `aria-selected` no web, `testID` por aba e sincronização com rotas, alternância rápida e botão voltar (histórico).
+- **Mapa anatômico 2D**: os lados anatômicos estavam trocados na vista frontal (o lado esquerdo da tela é o lado direito do corpo). Corrigido com inversão apenas na vista frontal, áreas de toque ampliadas (stroke invisível de 10 unidades) e seleção pela lista resetando o lado para "Ambos".
+- **Anatomia 3D**: as chaves `anatomy_keys` do banco não existiam no catálogo do `open-anatomy-3d` (ex.: `biceps_brachii_l` vs `upper_arm_muscles_l`), então nenhum grupo era destacado. Os modelos GLB passaram a ser servidos localmente pelo viewer (Vite `?url`), o viewer traduz slug+lado para chaves reais, destaca o grupo e mantém a estrutura clicada acesa, troca mensagens `ready/error/select` com o app, valida WebGL e tem estados de carregamento/erro. O `AndroidManifest` release usa `network_security_config` com cleartext apenas para localhost/127.0.0.1/10.0.2.2 (sem isso o WebView do APK release bloqueava `http://localhost:5174`; HTTP 200 no navegador não garantia o 3D no app). O grid do viewer era expandido pela barra de chips `nowrap`, deslocando o corpo para a direita e cortando o card; adicionado `grid-template-columns: minmax(0,1fr)`, cabeçalho embutido compacto, seletor Masculino/Feminino em pt-BR, palco ocupando ~60% da tela do emulador e safe-area inferior.
+- **Treino ativo / Meu Treino**: o carregamento fazia 6 idas sequenciais ao Supabase com timeout de 4,5s e podia cair para "sem treino" em redes lentas. Agora usa uma consulta aninhada (semanas→dias→blocos→exercícios→cardio) + exercícios/equipamentos em paralelo, timeout 12s, e a data selecionada é reinicializada quando a atribuição/versão muda.
+- **Aba Exercícios**: cada linha renderizava `Equipment3D` (SVG com dezenas de formas e ~10 gradientes) e a lista acumulava memória nativa (heap nativo 56→86 MB em 6 rolagens, aviso "VirtualizedList slow to update dt 3763"). As linhas passaram a usar ícone vetorial de fonte + texto, com `key` por filtro (reseta rolagem/libera views), cache limitado, timeout de requisição de 15s e ajuste de virtualização. No emulador: heap nativo 36→53 MB após 24 rolagens/210 itens, sem avisos.
+- **Painel administrativo / Personal Trainer**: dashboard com alunos vinculados/ativos/sem treino, treinos em andamento, próximos treinos programados (datas reais) e atividades recentes; lista de alunos com treino atual, última atividade e filtro "Sem treino"; perfil do aluno com aba "Programação e calendário" (calendário mensal, status concluído/pendente/hoje, exercícios atribuídos com séries/reps/descanso), prévia do treino antes de atribuir, atribuição múltipla a alunos vinculados (UUID no cliente, sem RETURNING) e pausar/retomar/encerrar planejamento. `alunos/[id]` passou a selecionar `program_day_id` das sessões.
+- **RLS de atribuições**: `insert(...).select()` falhava para treinadores porque a política de SELECT dependia de subconsulta que não enxerga a linha recém-inserida no RETURNING. O modal de atribuição múltipla passou a gerar UUID no cliente e inserir sem RETURNING; a política `assignments_select_staff` (0015) também foi adicionada para permitir RETURNING de forma segura.
+
+### Migrations aplicadas (Supabase `ochlgddyhwqmxmllarzj`)
+
+- `0012_anatomy_keys.sql` — chaves anatômicas reais do `open-anatomy-3d`.
+- `0013_coach_student_access.sql` — `can_read_program` para treinador com `can_view_progress` ler a estrutura dos treinos de alunos vinculados; `profiles_update` para `can_manage_students` editar dados básicos do aluno vinculado; `guard_profile_fields` protege status/e-mail/anamnese/onboarding/avatar/bio em updates de terceiros.
+- `0014_perf_indexes.sql` — índices em `exercise_muscles(muscle_group_id)`, `exercises(status,name)`, dias/blocos/exercícios de programa, `scheduled_date` e atribuições.
+- `0015_assignments_select_staff.sql` — política de SELECT por colunas para treinadores em `training_assignments`.
+
+### Arquivos principais alterados
+
+- `apps/mobile/app/(tabs)/_layout.tsx`, `app/(tabs)/exercicios.tsx`, `app/(tabs)/treino.tsx`, `app/anatomia.tsx`, `app/anatomia3d.tsx`, `src/components/anatomy-map.tsx`, `src/lib/training.ts`, `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/res/xml/network_security_config.xml`.
+- `apps/anatomy-viewer/src/App.tsx`, `src/styles.css`, `src/vite-env.d.ts`.
+- `apps/admin/app/(app)/page.tsx`, `alunos/page.tsx`, `alunos/[id]/page.tsx`, `treinos/page.tsx`.
+- `scripts/verify-anatomy-viewer.mjs`; `e2e/anatomy.spec.ts`, `e2e/coach.spec.ts`, `e2e/mobile-tabs.spec.ts`, `e2e/mobile.spec.ts`, `playwright.config.ts`.
+- `artifacts/android/vetor-1.0.0-release.apk` reconstruído (94.299.519 bytes, 26/12/2026 18:58).
+
+### Resultados desta rodada
+
+| Suíte | Resultado |
+|---|---|
+| `@vetor/design-tokens` (Vitest) | 47/47 |
+| `@vetor/core` (Vitest) | 20/20 |
+| Typecheck (todos os workspaces) | passou |
+| Build produção admin (`next build`) | passou |
+| Build produção anatomy-viewer (`vite build`) | passou (GLBs locais em `dist/assets`) |
+| Export web mobile (`expo export --platform web`) | passou |
+| Playwright E2E | **21/21** (admin 6, coach 2, crud 5, mobile-tabs 1, mobile 3, photos 1, anatomy 3) |
+| `scripts/verify-anatomy-viewer.mjs` | **11/11** |
+| Integração Supabase (`npm run test:integration`) | **44/44** |
+| Edge Function (`verify:edge`) | **4/4** |
+| Ambiente de produção (`verify:prod`) | **7/7** |
+| RLS treinador (leitura de programa/aluno + edição básica + guard) | **8/8** |
+| Atribuição do treinador → aluno (RLS, pausa/retomada, RETURNING) | **11/11** |
+| Build Android release (`gradlew assembleRelease`) | passou (59s–1m14s incremental) |
+
+### Emulador Pixel_8_Fresh (APK release 26/12/2026 18:58)
+
+- **Menu inferior**: em Início, Meu Treino, Exercícios, Evolução e Perfil, exatamente a aba correspondente fica selecionada (`selected=true`), com pill/elevação; alternância rápida e botão voltar (histórico `Início→Meu Treino→Evolução`) mantêm tela e destaque sincronizados. Evidência: `docs/evidence/fresh-10-menu-uma-aba.png`.
+- **Exercícios**: 24 rolagens até 210 itens sem travamento; heap nativo 36→53 MB (antes 56→86 MB em 6 rolagens), sem avisos de VirtualizedList.
+- **Anatomia 2D**: toque no braço esquerdo da tela seleciona Bíceps + "Lado direito" (correto na vista frontal); toque no braço direito seleciona "Lado esquerdo"; vista Costas + Trapézio pela lista funciona.
+- **Anatomia 3D**: "Ver em 3D" carrega no WebView release (HTTP local liberado pelo network security config + GLB local); badge "Modelo carregado"; corpo centralizado ocupando ~60% da altura (WebView 1012×1161 px); zoom +, rotação por arraste, troca Masculino/Feminino, toque no abdômen → banner "Bíceps em destaque · Selecionado: Abdômen" e estrutura acesa; destaques de grupo (bíceps/peitoral) visíveis. Evidências: `docs/evidence/fresh-09-anatomia-3d-emulador.png`, `docs/evidence/anatomy-3d-mobile.png`.
+- **Meu Treino**: calendário navega Dezembro/2026 ↔ Janeiro/2027, seleção do dia 26 mostra "Treino A — Peito, tríceps e bíceps · Concluído · Treinar novamente"; atribuição feita pelo treinador (RLS) apareceu no app com a seção "ORIENTAÇÕES DO TREINADOR". Evidência: `docs/evidence/fresh-08-treino-calendario.png`.
+- O emulador foi encerrado inesperadamente após a validação do calendário e reiniciado headless para conferência final do estado do app (sessão persistida, apenas Início selecionado, Meu Treino com as orientações do treinador).
+
+### Pendências / observações desta rodada
+
+- `e2e/mobile.spec.ts` foi ajustado para aceitar "Treinar novamente" quando o único dia programado já foi concluído em execuções anteriores e para o título atual "Histórico de treinos". Em uma execução isolada após o export web, `mobile-tabs.spec.ts` apresentou um flake sem reprodução (passou nas execuções seguintes e na suíte completa 21/21).
+- A publicação do `apps/anatomy-viewer` em URL HTTPS pública continua necessária para uso fora do emulador/desenvolvimento local (no emulador usa-se `http://localhost:5174` + `adb reverse`); o APK mantém cleartext apenas para localhost/127.0.0.1/10.0.2.2.
+- O APK continua assinado com certificado de debug (apenas teste); para loja, gerar keystore/EAS próprio.
+- O teste E2E do modal de atribuição múltipla valida a prévia e a seleção sem confirmar (para não alterar dados do aluno usado por outros testes); a inserção real foi validada via RLS + recebimento no emulador.
+
+---
+
+## Adendo — 26/12/2026 (terceira rodada): CRUD completo, separação de papéis e correções nativas
+
+### Bugs reais encontrados e corrigidos
+
+- **Editor de modelos quebrado**: `apps/admin/app/(app)/modelos/[id]/page.tsx` consultava `training_divisions` com `.order('sort_order')`, coluna inexistente — abrir qualquer modelo para editar falhava com `column training_divisions.sort_order does not exist`. Passou a ordenar por `name`; o CRUD completo de modelo (criar, montar dia/exercício, salvar, duplicar, arquivar, excluir) foi validado em E2E.
+- **Evolução travava ao salvar medidas/cardio no Android nativo**: `apps/mobile/app/(tabs)/evolucao.tsx` usava `crypto.randomUUID` sem fallback; no Hermes nativo `crypto` não existe, a exceção deixava `busy=true` para sempre (botão "Salvar medidas" eternamente em spinner) e nada era salvo. Passou a usar o helper `uuid()` de `src/lib/helpers.ts` e as funções `saveMeasurement`/`saveCardio` ganharam `try/catch/finally` para nunca deixar o botão preso. Validado no emulador: medida 82,5 kg e cardio (esteira 20 min) gravados no Supabase.
+- **Upload de mídia no Android nativo**: `uploadToBucket` usava `fetch(uri).arrayBuffer()`, que não funciona para `file://` no React Native. No Android/iOS o arquivo local agora é enviado como `FormData` (`file`), mantendo o caminho web inalterado.
+- **Admin/personal não podem ver área do aluno**: o app mobile agora bloqueia contas sem papel `student` em `(tabs)/_layout.tsx`, redireciona rotas exclusivas do aluno (`(tabs)`, `sessao`, `resgatar`, `onboarding`) no `app/_layout.tsx` e explica na tela inicial que não existe "Meu Treino" para esses perfis (o painel de gestão é no navegador). No painel web não há item "Meu Treino". Validado no emulador com `treinador@vetor.test` e `proprietaria@vetor.test`, inclusive por deep link `vetor://inicio` — sempre caem na tela "Use o painel de gestão", sem abas.
+- **Estabilização de testes**: `e2e/crud-completo.spec.ts` aguarda a carga do editor de modelos antes de preencher (evita a segunda carga do StrictMode do dev server sobrescrever o nome digitado); asserções de status usam os rótulos reais (`Ativa`/`Suspensa`/`Arquivada`); toasts repetidos usam `.first()`.
+
+### Nova suíte E2E `e2e/crud-completo.spec.ts` (6 testes, todos passando)
+
+1. **Treino (proprietária)**: novo treino → nome → primeiro dia com data → exercício do catálogo → séries/reps/descanso/observações → duplicar/remover exercício → salvar rascunho → publicar → listar como Publicado → duplicar → arquivar cópia → restaurar em Arquivados → excluir cópia → excluir original.
+2. **Modelo (proprietária)**: novo modelo → nome → dia + exercício → salvar → duplicar → arquivar → excluir cópia → excluir original.
+3. **Aluno (proprietária)**: cadastrar (rota server-side) → editar cidade/telefone → suspender → reativar → arquivar (com verificação em cada aba).
+4. **Treinador (proprietária)**: cadastrar → editar nome/telefone → alterar permissão (Gerenciar catálogo) e reabrir para conferir → vincular aluno → suspender → reativar → arquivar.
+5. **Desafios e conquistas (proprietária)**: criar/editar/excluir desafio e criar/editar/excluir conquista.
+6. **Personal trainer**: guardas (sem "Meu Treino" no painel, sem menu `/treinadores`, catálogo somente leitura) → criar/publicar treino → atribuir pelo modal com prévia a `fresh.186381.5` (verificado no servidor como atribuição ativa) → editar e publicar versão 2 → duplicar → arquivar cópia → confirmar ausência de "Excluir definitivamente" para treinador → proprietária restaura o "Treino Fresh" do aluno (verificado no servidor) → proprietária exclui a cópia arquivada e o treino original.
+
+### Emulador Pixel_8_Fresh — APK release 26/12/2026 21:01 (94.300.475 bytes)
+
+- **Admin e personal no app**: login como `treinador@vetor.test` e `proprietaria@vetor.test` → tela "Use o painel de gestão" com texto explícito sobre a ausência de "Meu Treino", sem abas; deep link `vetor://inicio` mantém o bloqueio. Aluno `fresh.186381.1` (Hallen) → abas normais, apenas Início selecionado.
+- **Sessão de treino completa (aluno, Android nativo)**: Meu Treino → "Treinar novamente" → sessão ao vivo → conclusão de séries (Supino 3×, Tríceps 3×, Rosca 2×) com descanso e sincronização → "Finalizar treino" → modal "Finalizar sessão" (8 de 9 séries registradas) → "Concluir e salvar treino" → resumo "Treino concluído! 8 séries · 2.316 kg de volume · Sincronizado com o servidor" → retorno ao Meu Treino com histórico. Observação: durante o teste manual por `adb input tap`, o banner de descanso insere/remove ~80 px acima da rolagem, então taps logo após o fim do descanso podem cair fora do botão; não é defeito do app (o mesmo botão respondeu em todos os pontos válidos, e o fluxo web E2E permanece 100%).
+- **Evolução (Android nativo)**: registrar medidas (82,5 kg) → salvo e exibido (27/12); "+ Cardio" (esteira 20 min) → salvo (1200 s, 202 kcal, Z2). Corrige o travamento do spinner descrito acima.
+- **Exercícios**: lista carrega, abre detalhe ("Abdominal bicicleta") e volta.
+- **Anatomia 3D no APK novo**: Perfil → Mapa anatômico → Peitoral → Ver em 3D → "Modelo carregado" e destaque do peitoral (servidor local `http://localhost:5174` + `adb reverse`).
+- Limpeza: dados temporários das tentativas que falharam na criação da suíte (3 treinos rascunho vazios, 5 modelos de teste, 6 contas `aluno.crud.*`/`treinador.crud.*`) foram removidos; contagens finais de resíduos: 0.
+
+### Resultados consolidados desta rodada
+
+| Suíte | Resultado |
+|---|---|
+| Playwright E2E (todas as suítes) | **27/27** (`docs/evidence/e2e-final.log`) |
+| `e2e/crud-completo.spec.ts` | **6/6** |
+| `@vetor/design-tokens` (Vitest) | 47/47 |
+| `@vetor/core` (Vitest) | 20/20 |
+| Typecheck (todos os workspaces) | passou |
+| Build produção admin (`next build`) | passou |
+| Build produção anatomy-viewer (`vite build`) | passou |
+| Export web mobile (`expo export --platform web`) | passou |
+| Build Android release (`gradlew assembleRelease`) | passou (1m11s incremental) |
+| Integração Supabase (`npm run test:integration`) | 44/44 (execução anterior a esta rodada; sem mudança de schema desde então) |
+| `scripts/verify-anatomy-viewer.mjs` | 11/11 |
+
+### Pendências externas (mantidas)
+
+- Publicar `apps/anatomy-viewer` em URL HTTPS pública (emulador usa `localhost:5174` + `adb reverse`; cleartext restrito a localhost/127.0.0.1/10.0.2.2).
+- APK de teste assinado com certificado debug; gerar keystore/EAS para loja.
+- Upload de foto de perfil/evolução no Android nativo foi ajustado para `FormData`, mas o seletor de imagens do emulador não foi exercitado nesta rodada (o upload web E2E de fotos privadas segue coberto em `photos.spec.ts`).

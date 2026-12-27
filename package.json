@@ -1,0 +1,41 @@
+{
+  "name": "vetor",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:admin": "npm run dev -w @vetor/admin",
+    "dev:mobile": "npm run start -w @vetor/mobile",
+    "dev:anatomy": "npm run dev -w @vetor/anatomy-viewer",
+    "build": "npm run build -w @vetor/admin && npm run build -w @vetor/anatomy-viewer",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test -w @vetor/design-tokens && npm run test -w @vetor/core && npm run test -w @vetor/admin",
+    "lint": "npm run lint --workspaces --if-present",
+    "db:apply": "node scripts/apply-migrations.mjs",
+    "db:seed": "node scripts/apply-seed.mjs",
+    "bootstrap:owner": "node scripts/bootstrap-owner.mjs",
+    "e2e": "playwright test",
+    "seed:rest": "node scripts/seed-rest.mjs",
+    "create:test-users": "node scripts/create-test-users.mjs",
+    "test:integration": "node scripts/integration-test.mjs",
+    "seed:generate": "node scripts/generate-seed.mjs",
+    "tokens:css": "tsx scripts/generate-css-tokens.mjs",
+    "test:e2e": "playwright test",
+    "verify:prod": "node scripts/verify-production-env.mjs",
+    "test:photos": "playwright test e2e/photos.spec.ts",
+    "verify:edge": "node scripts/verify-edge-function.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "@types/node": "^24.10.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,13 @@
+OK   Modelo GLB carregado (data-ready=1)
+OK   WebGL disponível
+OK   Destaque por slug/side: bíceps esquerdo — highlight=upper_arm_muscles_l
+OK   Canvas do modelo presente — 870x659
+OK   Rotação 360° por arraste altera a câmera — handle x 443 → 420
+OK   Zoom pelos controles altera a visualização
+OK   Clique no modelo seleciona uma estrutura — adductors_r
+OK   Estrutura clicada permanece em destaque no modelo — upper_arm_muscles_l,adductors_r
+OK   Destaque por slug: peitoral (lado esquerdo + direito) — highlight=chest_muscles_l,chest_muscles_r
+OK   Slug desconhecido não destaca estrutura errada
+OK   Sem erros de console/página
+
+11/11 verificações aprovadas.

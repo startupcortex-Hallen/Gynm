@@ -1,0 +1,5 @@
+INFO         | Android emulator version 36.5.10.0 (build_id 15081367) (CL:N/A)
+INFO         | Graphics backend: gfxstream
+INFO         | Found systemPath C:\Users\Linhu\AppData\Local\Android\Sdk\system-images\android-31\google_apis_playstore\x86_64\
+WARNING      | Please update the emulator to one that supports the feature(s): Vulkan
+ERROR        | partition-size (2048) must be between 10MB and 2047MB
