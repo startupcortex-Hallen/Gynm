@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { useTheme, FONT_NAMES } from '@/providers';
@@ -43,15 +43,26 @@ export default function Anatomy3DScreen() {
     clearWatchdog(); applyStatus('loading'); setErrorDetail(null); setPageLoaded(false); setSelected(null); setReloadKey((k) => k + 1);
   }, [applyStatus, clearWatchdog]);
 
-  const onMessage = useCallback((event: WebViewMessageEvent) => {
-    try {
-      const data = JSON.parse(event.nativeEvent.data) as ViewerMessage;
-      if (data.source !== 'vetor-anatomy') return;
-      if (data.type === 'ready') { clearWatchdog(); applyStatus('ready'); setErrorDetail(null); }
-      else if (data.type === 'error') fail(data.message);
-      else if (data.type === 'select' && data.label) setSelected({ label: data.label, category: data.category ?? '' });
-    } catch { /* mensagem de outra origem */ }
+  const handleViewerData = useCallback((data: ViewerMessage) => {
+    if (!data || data.source !== 'vetor-anatomy') return;
+    if (data.type === 'ready') { clearWatchdog(); applyStatus('ready'); setErrorDetail(null); }
+    else if (data.type === 'error') fail(data.message);
+    else if (data.type === 'select' && data.label) setSelected({ label: data.label, category: data.category ?? '' });
   }, [applyStatus, clearWatchdog, fail]);
+
+  const onMessage = useCallback((event: WebViewMessageEvent) => {
+    try { handleViewerData(JSON.parse(event.nativeEvent.data) as ViewerMessage); } catch { /* mensagem de outra origem */ }
+  }, [handleViewerData]);
+
+  // Na web o visualizador roda em um <iframe> e conversa por window.postMessage.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onWindowMessage = (event: MessageEvent) => {
+      try { handleViewerData(typeof event.data === 'string' ? JSON.parse(event.data) as ViewerMessage : event.data as ViewerMessage); } catch { /* outra origem */ }
+    };
+    window.addEventListener('message', onWindowMessage);
+    return () => window.removeEventListener('message', onWindowMessage);
+  }, [handleViewerData]);
 
   const onPageLoaded = useCallback(() => {
     setPageLoaded(true);
@@ -89,19 +100,30 @@ export default function Anatomy3DScreen() {
         <>
           <View style={{ flex: 1, minHeight: 340, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: t.border, backgroundColor: '#0B0F0A' }}>
             {!pageLoaded ? <View style={{ position: 'absolute', zIndex: 2, top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0B0F0A' }}><ActivityIndicator size="large" color={t.primary} /><Text style={{ fontFamily: FONT_NAMES.medium, color: t.textSecondary, marginTop: 8 }}>Abrindo o visualizador 3D…</Text></View> : null}
-            <WebView
-              key={reloadKey}
-              source={{ uri: target }}
-              onMessage={onMessage}
-              onLoadStart={() => setPageLoaded(false)}
-              onLoadEnd={onPageLoaded}
-              onError={(event) => fail(event.nativeEvent.description || 'Falha ao abrir o servidor do visualizador 3D.')}
-              onHttpError={(event) => fail(`O servidor do visualizador respondeu HTTP ${event.nativeEvent.statusCode}.`)}
-              style={{ flex: 1, backgroundColor: '#0B0F0A' }}
-              allowsInlineMediaPlayback javaScriptEnabled domStorageEnabled originWhitelist={['*']} mixedContentMode="always"
-              androidLayerType="hardware" scrollEnabled={false} overScrollMode="never" bounces={false} setSupportMultipleWindows={false}
-              renderError={() => <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 }}><Text style={{ color: t.textPrimary, fontFamily: FONT_NAMES.bold, fontSize: 15, textAlign: 'center' }}>Não foi possível abrir o visualizador 3D.</Text></View>}
-            />
+            {Platform.OS === 'web' ? (
+              React.createElement('iframe', {
+                key: reloadKey,
+                src: target,
+                title: 'Anatomia 3D',
+                onLoad: onPageLoaded,
+                allow: 'fullscreen; accelerometer; gyroscope',
+                style: { flex: 1, width: '100%', height: '100%', border: 'none', backgroundColor: '#0B0F0A' },
+              } as Record<string, unknown>)
+            ) : (
+              <WebView
+                key={reloadKey}
+                source={{ uri: target }}
+                onMessage={onMessage}
+                onLoadStart={() => setPageLoaded(false)}
+                onLoadEnd={onPageLoaded}
+                onError={(event) => fail(event.nativeEvent.description || 'Falha ao abrir o servidor do visualizador 3D.')}
+                onHttpError={(event) => fail(`O servidor do visualizador respondeu HTTP ${event.nativeEvent.statusCode}.`)}
+                style={{ flex: 1, backgroundColor: '#0B0F0A' }}
+                allowsInlineMediaPlayback javaScriptEnabled domStorageEnabled originWhitelist={['*']} mixedContentMode="always"
+                androidLayerType="hardware" scrollEnabled={false} overScrollMode="never" bounces={false} setSupportMultipleWindows={false}
+                renderError={() => <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 }}><Text style={{ color: t.textPrimary, fontFamily: FONT_NAMES.bold, fontSize: 15, textAlign: 'center' }}>Não foi possível abrir o visualizador 3D.</Text></View>}
+              />
+            )}
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <View style={{ flexDirection: 'row', gap: 8 }}>

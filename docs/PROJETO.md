@@ -243,3 +243,20 @@ Em caminho curto (`D:\z`) o build incremental leva ~1 min. `EXPO_PUBLIC_ANATOMY_
 - **Upload nativo de fotos** (avatar/evolução) foi migrado para `FormData`; o seletor de imagens do emulador não foi exercitado nesta rodada (o E2E web de fotos privadas cobre o fluxo completo).
 - **iOS** não foi validado (apenas Android/emulador e web).
 - Em testes manuais por `adb input tap` na sessão ao vivo, o banner de descanso insere/remove ~80 px de layout; taps disparados exatamente nessa transição podem cair fora do botão — não é defeito do app (o E2E web e os cliques seguintes confirmam o funcionamento).
+
+---
+
+## 11. Publicação web no GitHub Pages
+
+| Endereço | Conteúdo |
+|---|---|
+| https://startupcortex-hallen.github.io/Gynm/ | Página inicial (links e aviso sobre o painel) |
+| https://startupcortex-hallen.github.io/Gynm/app/ | App do aluno (Expo web/PWA; `EXPO_BASE_URL=/Gynm/app`) |
+| https://startupcortex-hallen.github.io/Gynm/anatomia/ | Visualizador 3D (`open-anatomy-3d` com GLBs locais) |
+| https://github.com/startupcortex-Hallen/Gynm | Código-fonte (branch `main`) |
+
+- Workflow: `.github/workflows/deploy-pages.yml` (push em `main` ou execução manual). `scripts/build-pages.mjs` monta `site/` com landing, `app/`, `anatomia/`, `.nojekyll` e `404.html` (fallback de SPA — mantém rotas profundas como `/Gynm/app/inicio` após recarregar).
+- Cores do navegador no celular: `site/app/index.html` recebe `<meta name="theme-color">` claro/escuro + CSS de fundo; o `ThemeProvider` atualiza `theme-color`, `html/body/#root` para a cor real do tema escolhido pelo usuário (inclusive temas alternativos). O painel admin faz o mesmo via `viewport.themeColor` + efeito no `ThemeProvider` (atualizando o `content` dos metas sem removê-los, para não conflitar com o React/Next).
+- 3D na web: em `Platform.OS === 'web'` o app renderiza um `<iframe>` para o viewer (o `react-native-webview` não existe na web) e recebe `ready/error/select` por `window.postMessage`; no Android/iOS continua usando `WebView`.
+- O painel administrativo **não** é publicado no Pages porque usa rotas de servidor (criação de usuários com service role e bloqueio de conta no Auth). Continua documentado para Vercel/Docker em `docs/DEPLOYMENT.md`.
+- Segurança: `.env`, `.env.local`, `.env.e2e.local`, `supabase/.temp`, `site/`, `artifacts/` e builds ficam fora do Git; senhas de teste foram removidas do código/docs e rotacionadas no Supabase; as contas E2E usam agora a senha mantida apenas em `.env.e2e.local`.

@@ -63,6 +63,15 @@ cd android
 
 APK de teste validado em `artifacts/android/vetor-1.0.0-release.apk` (`com.vetor.treino`, v1.0.0, 94 MB, assinado com certificado de debug — não usar em loja). Perfis EAS em `apps/mobile/eas.json`.
 
+## Publicação web (GitHub Pages)
+
+- Site: **https://startupcortex-hallen.github.io/Gynm/**
+- App do aluno (web/PWA): **https://startupcortex-hallen.github.io/Gynm/app/**
+- Anatomia 3D: **https://startupcortex-hallen.github.io/Gynm/anatomia/**
+- Repositório: https://github.com/startupcortex-Hallen/Gynm
+
+O workflow `.github/workflows/deploy-pages.yml` publica a cada push na `main`: compila o visualizador 3D e o app do aluno com `EXPO_BASE_URL=/Gynm/app` (mais `EXPO_PUBLIC_ANATOMY_URL` apontando para a URL pública do viewer), monta a landing page e o fallback `404.html` da SPA via `scripts/build-pages.mjs` e envia para o GitHub Pages. No app web, o “Ver em 3D” usa `<iframe>` (o WebView só existe no Android/iOS), e a cor da barra do navegador/áreas ao redor acompanha o tema ativo via `meta[name=theme-color]` e fundo de `html/body`. O painel administrativo (Next.js com rotas de servidor e chave de serviço) não é publicado no Pages — veja `docs/DEPLOYMENT.md` para Vercel/Docker. Para testar localmente: `node scripts/build-pages.mjs` após os builds e servir `site/` sob o prefixo `/Gynm`.
+
 ## Banco e provisionamento
 
 ```bash
