@@ -92,7 +92,7 @@ export default function CodesPage() {
   };
 
   const copyCode = async () => { if (!generated) return; try { await navigator.clipboard.writeText(generated.code); toast('Código copiado.', 'success'); } catch { toast('Não foi possível copiar automaticamente. Selecione o código manualmente.', 'info'); } };
-  const deliveryMessage = generated ? `Olá, ${generated.recipientName ?? generated.student ?? 'aluno'}! Seu treino "${generated.program}" está pronto no app VETOR.\n\n1) Entre ou crie sua conta com e-mail e senha.\n2) Abra "Tenho um código de treino" e informe:\nNome: ${generated.recipientName ?? ''}\nNúmero: ${generated.recipientPhone ?? ''}\nCódigo: ${generated.code}\n\nO treino fica salvo no seu celular para usar offline na academia.${generated.expiresAt ? `\nCódigo válido até ${formatDateTime(generated.expiresAt)}.` : ''}` : '';
+  const deliveryMessage = generated ? `Olá, ${generated.recipientName ?? generated.student ?? 'aluno'}! Seu treino "${generated.program}" está pronto no app LIMOVE.\n\n1) Entre ou crie sua conta com e-mail e senha.\n2) Abra "Tenho um código de treino" e informe:\nNome: ${generated.recipientName ?? ''}\nNúmero: ${generated.recipientPhone ?? ''}\nCódigo: ${generated.code}\n\nO treino fica salvo no seu celular para usar offline na academia.${generated.expiresAt ? `\nCódigo válido até ${formatDateTime(generated.expiresAt)}.` : ''}` : '';
   const copyMessage = async () => { if (!deliveryMessage) return; try { await navigator.clipboard.writeText(deliveryMessage); toast('Mensagem de entrega copiada.', 'success'); } catch { toast('Não foi possível copiar a mensagem.', 'info'); } };
 
   return (

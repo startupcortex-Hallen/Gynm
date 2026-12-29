@@ -8,7 +8,7 @@ import { AlertBanner, Button, Field, IconButton, Input } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 
 export default function LoginScreen() {
-  const { signIn, user, profile, roles, loading } = useAuth(); const { tokens: t, space, radius } = useTheme(); const router = useRouter();
+  const { signIn, user, profile, roles, loading } = useAuth(); const { tokens: t, space, radius, isDark, toggleDarkMode } = useTheme(); const router = useRouter();
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [show, setShow] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
@@ -33,14 +33,17 @@ export default function LoginScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, padding: space.xl, justifyContent: 'center', gap: space.xl }} keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="barbell" size={22} color={t.onPrimary} /></View><View><Text style={{ fontFamily: FONT_NAMES.displayExtra, fontSize: 22, letterSpacing: 2.5, color: t.textPrimary }}>VETOR</Text><Text style={{ fontFamily: FONT_NAMES.bold, fontSize: 9, letterSpacing: 1.2, color: t.textMuted, textTransform: 'uppercase' }}>Seu treino, no seu ritmo</Text></View></View>
-            <IconButton icon="color-palette-outline" label="Aparência" onPress={() => router.push('/aparencia')} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="barbell" size={22} color={t.onPrimary} /></View><View><Text style={{ fontFamily: FONT_NAMES.displayExtra, fontSize: 22, letterSpacing: 2.5, color: t.textPrimary }}>LIMOVE</Text><Text style={{ fontFamily: FONT_NAMES.bold, fontSize: 9, letterSpacing: 1.2, color: t.textMuted, textTransform: 'uppercase' }}>Treino, nutrição e evolução</Text></View></View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <IconButton icon={isDark ? 'sunny-outline' : 'moon-outline'} label={isDark ? 'Desativar modo noturno' : 'Ativar modo noturno'} onPress={() => void toggleDarkMode()} />
+              <IconButton icon="color-palette-outline" label="Aparência" onPress={() => router.push('/aparencia')} />
+            </View>
           </View>
 
           <View style={{ gap: 10 }}>
             <View style={{ alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: t.primaryContainer }}><Text style={{ fontFamily: FONT_NAMES.bold, fontSize: 11, color: t.onPrimaryContainer }}>APLICATIVO DO ALUNO</Text></View>
-            <Text style={{ fontFamily: FONT_NAMES.displayExtra, fontSize: 34, lineHeight: 39, letterSpacing: -1, color: t.textPrimary }}>Treine com clareza.{'\n'}Evolua com <Text style={{ color: t.primary }}>constância.</Text></Text>
-            <Text style={{ fontFamily: FONT_NAMES.regular, fontSize: 15, lineHeight: 22, color: t.textSecondary }}>Acesse o planejamento entregue pelo seu treinador, registre suas séries e acompanhe sua evolução — inclusive offline.</Text>
+            <Text style={{ fontFamily: FONT_NAMES.displayExtra, fontSize: 34, lineHeight: 39, letterSpacing: -1, color: t.textPrimary }}>Treine com clareza.{'\n'}Alimente-se com <Text style={{ color: t.primary }}>propósito.</Text></Text>
+            <Text style={{ fontFamily: FONT_NAMES.regular, fontSize: 15, lineHeight: 22, color: t.textSecondary }}>Acesse seu treino e sua dieta, registre séries e refeições, acompanhe sua evolução e gerencie sua assinatura — inclusive offline no treino.</Text>
           </View>
 
           <View style={{ backgroundColor: t.cardBackground, borderColor: t.cardBorder, borderWidth: 1, borderRadius: radius.xl, padding: space.lg, gap: space.md, shadowColor: t.shadow, shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 4 }}>
@@ -58,7 +61,7 @@ export default function LoginScreen() {
             <Button title="Entrar" onPress={() => void submit()} loading={busy} full icon="log-in-outline" />
             <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 5 }}><Text style={{ color: t.textSecondary, fontFamily: FONT_NAMES.regular, fontSize: 14 }}>Ainda não tem conta?</Text><Link href="/cadastro" style={{ color: t.primary, fontFamily: FONT_NAMES.bold, fontSize: 14 }}>Criar conta</Link></View>
           </View>
-          <Text style={{ textAlign: 'center', fontFamily: FONT_NAMES.regular, fontSize: 11.5, color: t.textMuted, lineHeight: 17 }}>Seu acesso é individual e protegido. O treino é liberado por código seguro entregue pela equipe.</Text>
+          <Text style={{ textAlign: 'center', fontFamily: FONT_NAMES.regular, fontSize: 11.5, color: t.textMuted, lineHeight: 17 }}>Seu acesso é individual e protegido. O treino é liberado por código seguro entregue pela equipe, e a dieta pela nutricionista vinculada.</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

@@ -142,7 +142,7 @@ export default function StudentsPage() {
           <div className="stack">
             <Notice tone="success">Conta criada. Guarde ou envie estes dados agora; a senha não será exibida novamente.</Notice>
             <div className="card-subtle"><div className="small muted">E-mail</div><div className="strong">{createdInfo.email}</div><div className="small muted" style={{ marginTop: 10 }}>Senha temporária</div><div className="code-display" style={{ fontSize: 20, letterSpacing: '0.04em', padding: 12 }}>{createdInfo.password}</div><Button variant="secondary" size="sm" icon={RefreshCw} style={{ marginTop: 10 }} onClick={() => void navigator.clipboard.writeText(`E-mail: ${createdInfo.email}\nSenha temporária: ${createdInfo.password}`).then(() => toast('Credenciais copiadas.', 'success'))}>Copiar credenciais</Button></div>
-            <p className="small muted">O aluno entra pelo aplicativo VETOR. Para liberar o treino, atribua um planejamento e entregue o código de acesso em “Códigos de acesso”.</p>
+            <p className="small muted">O aluno entra pelo aplicativo LIMOVE. Para liberar o treino, atribua um planejamento e entregue o código de acesso em “Códigos de acesso”.</p>
           </div>
         ) : (
           <div className="stack">

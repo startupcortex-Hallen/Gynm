@@ -124,7 +124,7 @@ export const divisions = [
 ].map(([slug, name, description, structure, freq], i) => ({ slug, name, description, structure, freq, sort: i + 1 }));
 
 export const achievements = [
-  ['first_workout', 'Primeiro treino', 'Conclua seu primeiro treino no VETOR.', 'rocket', { metric: 'completed_sessions', threshold: 1 }, 10, 'início', 1],
+  ['first_workout', 'Primeiro treino', 'Conclua seu primeiro treino no LIMOVE.', 'rocket', { metric: 'completed_sessions', threshold: 1 }, 10, 'início', 1],
   ['first_week', 'Primeira semana ativa', 'Registre atividade em 4 dias diferentes.', 'calendar', { metric: 'active_days', threshold: 4 }, 20, 'consistência', 2],
   ['streak_3', 'Ritmo de 3 dias', 'Alcance uma sequência de 3 dias consecutivos de atividade.', 'flame', { metric: 'longest_streak', threshold: 3 }, 25, 'consistência', 3],
   ['streak_7', 'Semana impecável', 'Alcance uma sequência de 7 dias consecutivos de atividade.', 'flame', { metric: 'longest_streak', threshold: 7 }, 50, 'consistência', 4],
@@ -145,11 +145,11 @@ export const contentItems = [
   },
   {
     title: 'Por que o descanso faz parte do treino', subtitle: 'Recuperação entre séries e entre sessões', type: 'tip', featured: true, sort: 2,
-    body: 'O descanso entre séries permite manter a qualidade do movimento e a carga planejada. Séries pesadas de força costumam pedir pausas maiores; circuitos e métodos metabólicos usam pausas curtas de forma intencional. Use o cronômetro do VETOR sem transformar o tempo em uma meta rígida: se a respiração e a técnica ainda não estabilizaram, dê mais alguns segundos. Entre sessões, respeite o repouso previsto pelo seu planejamento.',
+    body: 'O descanso entre séries permite manter a qualidade do movimento e a carga planejada. Séries pesadas de força costumam pedir pausas maiores; circuitos e métodos metabólicos usam pausas curtas de forma intencional. Use o cronômetro do LIMOVE sem transformar o tempo em uma meta rígida: se a respiração e a técnica ainda não estabilizaram, dê mais alguns segundos. Entre sessões, respeite o repouso previsto pelo seu planejamento.',
   },
   {
     title: 'Periodização em linguagem simples', subtitle: 'Macrociclo, mesociclo e microciclo', type: 'article', featured: false, sort: 3,
-    body: 'O macrociclo é o período maior do planejamento. Os mesociclos são fases com um foco principal, como adaptação, acúmulo de volume ou força. Os microciclos são as semanas, nas quais podem existir ajustes de volume e intensidade. Uma semana de deload reduz estímulos de forma planejada para favorecer a recuperação. No VETOR, cada semana do treino registra multiplicadores de volume e intensidade e pode ser marcada como deload.',
+    body: 'O macrociclo é o período maior do planejamento. Os mesociclos são fases com um foco principal, como adaptação, acúmulo de volume ou força. Os microciclos são as semanas, nas quais podem existir ajustes de volume e intensidade. Uma semana de deload reduz estímulos de forma planejada para favorecer a recuperação. No LIMOVE, cada semana do treino registra multiplicadores de volume e intensidade e pode ser marcada como deload.',
   },
   {
     title: 'Treino aeróbico integrado à musculação', subtitle: 'Como distribuir cardio sem atrapalhar seus objetivos', type: 'tip', featured: false, sort: 4,

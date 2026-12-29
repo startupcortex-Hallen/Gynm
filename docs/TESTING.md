@@ -1,6 +1,32 @@
-# Testes e evidências — VETOR
+# Testes e evidências — LIMOVE
+
+## Rodada 29/12/2026 — Evolução completa, remoção do mapa 3D e modo noturno
+
+| Verificação | Resultado | Evidência |
+|---|---|---|
+| Typecheck (admin, mobile, core, design-tokens) | passou | `npm run typecheck` |
+| Vitest design-tokens / core | 47/47 · 32/32 | `npm test` |
+| Build de produção do painel (Next.js) | passou | `npm run build -w @vetor/admin` |
+| Migration `0020_limove_evolution_complete` aplicada | OK | `node scripts/apply-migrations.mjs 0020` |
+| Evolução + RLS + fotos privadas (aluno, outro aluno, profissional vinculado, não vinculado, anônimo) | **22/22** | `node scripts/verify-evolution.mjs` |
+| Build Android release (sem `react-native-webview`/`anatomia3d`) | passou | `D:\z\a\gradlew.bat assembleRelease` (7m17s) |
+| APK instalado e aberto no emulador Pixel_8 (Android 12, 1080×1920) | OK | `artifacts/android/limove-1.1.0-evolution-release.apk` |
+| Início no modo noturno | card principal legível | `docs/evidence/evolution-04-inicio-noturno-corrigido.png` |
+| Evolução (claro e noturno) | resumo, gráficos, timeline, fases, metas, fotos | `docs/evidence/evolution-02-evolucao-claro.png`, `evolution-06-evolucao-noturno.png` |
+| Botões da Evolução | "Registrar medidas" abre o formulário no topo; "Registrar cardio" abre o formulário inline | teste manual por `adb` |
+| Salvar avaliação do aluno no emulador | alerta de sucesso; resumo mostra 72,5 kg · IMC 23,7 · "Última: aluno" | `docs/evidence/evolution-03-avaliacao-salva.png` |
+| Mapa 2D sem botão/tela 3D | OK (rota `/anatomia3d` e `Ver em 3D` removidos) | `docs/evidence/evolution-08-anatomia-2d-sem-3d.png` |
+| Logcat do app no emulador | sem `FATAL EXCEPTION` / erros JS | `adb logcat` |
+| Painel admin — aba Evolução do aluno (runtime) | 6/6 seções renderizadas | `node scripts/verify-admin-evolution.mjs` · `docs/evidence/evolution-09-admin-evolucao.png` |
+| Painel admin — modo noturno | texto dos painéis de gradiente `#F3F7EF` (login e início) | `docs/evidence/evolution-10-admin-inicio-noturno.png` |
+
+
 
 Executado em 26/12/2026 no workspace `D:\aplicativos\Gymnamic 2.0\vetor`.
+
+> **Atualização LIMOVE (29/12/2026):** migrations `0016_limove_nutrition_subscriptions` e `0017_limove_food_library_seed` aplicadas no projeto Supabase (dry-run em transação + aplicação real). Novos testes unitários em `packages/core/tests/nutrition.test.ts` e `subscriptions.test.ts`; E2E `mobile-tabs.spec.ts` atualizado para as novas abas (Início, Meu Treino, Nutrição, Evolução, Perfil) e acesso à biblioteca via Meu Treino. Testes de checkout InfinitePay não geram pagamentos reais; a confirmação é validada por desenho server-side (`/payment_check` + RPC idempotente) e depende de credenciais (`INFINITEPAY_HANDLE` etc.) para uso real. Consulte o relatório final da reformulação para os resultados desta rodada.
+>
+> **Resultados da rodada LIMOVE (29/12/2026):** `packages/design-tokens` 47/47; `packages/core` 32/32 (inclui 12 novos de nutrição/assinaturas); `typecheck` 5/5 workspaces; builds Next.js (38 rotas), anatomy-viewer e Expo web OK; integração LIMOVE `npm run test:limove` **49/49**; integração legada `npm run test:integration` **44/44**; `verify:prod` 7/7; `verify:edge` 4/4; Playwright `mobile-tabs` 1/1, `admin` 6/6, `mobile` 3/3, `limove` 2/2; APK release LIMOVE 1.1.0 (versionCode 2) compilado e validado no emulador Pixel_8_Fresh (login e aba Nutrição conferidos com capturas em `docs/evidence/limove-1.1.0-emulador-*.png`).
 
 ## Resultados
 

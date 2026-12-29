@@ -5,9 +5,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth, useTheme, FONT_NAMES } from '@/providers';
 import { AlertBanner, Badge, Button, Card, EmptyState, Header, Illustration, Screen, SectionTitle, Skeleton } from '@/components/ui';
 import { Equipment3D } from '@/components/equipment-3d';
-import { BLOCK_TYPE_LABELS, addDaysISO, dateForPlanDay, formatDate, formatDateTime, formatDuration, modalityLabel, normalizeISODate, todayISO, weekdayLabel } from '@vetor/core';
+import { BLOCK_TYPE_LABELS, addDaysISO, canUseFeature, dateForPlanDay, formatDate, formatDateTime, formatDuration, modalityLabel, normalizeISODate, todayISO, weekdayLabel } from '@vetor/core';
 import { getLocalSessionLog, getUnfinishedSession, loadActiveTraining, startLocalSession, type ActiveTraining, type LocalSession, type LocalSessionLogEntry, type PlanDay } from '@/lib/training';
 import { supabase } from '@/lib/supabase';
+import { useEntitlements } from '@/lib/use-entitlements';
 
 interface SessionHistory { id: string; started_at: string; ended_at?: string | null; day_title: string | null; active_seconds: number; status: string; program_day_id?: string | null; }
 interface Occurrence { key: string; dateISO: string; weekIndex: number; day: PlanDay; }
@@ -20,6 +21,7 @@ const animate = () => { if (Platform.OS === 'android' && UIManager.setLayoutAnim
 
 export default function MyWorkoutScreen() {
   const { user } = useAuth(); const { tokens: t, space, radius } = useTheme(); const router = useRouter();
+  const { entitlements } = useEntitlements();
   const params = useLocalSearchParams<{ resgatado?: string }>();
   const [justRedeemed, setJustRedeemed] = useState(params.resgatado === '1');
   const [loading, setLoading] = useState(true); const [training, setTraining] = useState<ActiveTraining | null>(null);
@@ -128,7 +130,7 @@ export default function MyWorkoutScreen() {
 
   return (
     <Screen>
-      <Header title="Meu Treino" subtitle={training ? `${training.assignment.program.name} · ${totalDone} de ${occurrences.length} treinos concluídos` : 'Seu planejamento distribuído pela equipe'} right={<Pressable onPress={() => void load(true)} accessibilityLabel="Atualizar treino" hitSlop={8} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: t.surfaceVariant, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: t.border }}><Ionicons name="refresh" size={19} color={t.textPrimary} /></Pressable>} />
+      <Header title="Meu Treino" subtitle={training ? `${training.assignment.program.name} · ${totalDone} de ${occurrences.length} treinos concluídos` : 'Seu planejamento distribuído pela equipe'} right={<View style={{ flexDirection: 'row', gap: 8 }}><Pressable onPress={() => router.push('/exercicios')} accessibilityRole="button" accessibilityLabel="Biblioteca de exercícios" hitSlop={8} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: t.primaryContainer, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: t.primary }}><Ionicons name="library-outline" size={19} color={t.onPrimaryContainer} /></Pressable><Pressable onPress={() => void load(true)} accessibilityRole="button" accessibilityLabel="Atualizar treino" hitSlop={8} style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: t.surfaceVariant, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: t.border }}><Ionicons name="refresh" size={19} color={t.textPrimary} /></Pressable></View>} />
       {justRedeemed && training ? <AlertBanner tone="success"><Text style={{ fontFamily: FONT_NAMES.bold, fontSize: 13.5, color: t.onSuccessContainer }}>Treino baixado para o seu celular!</Text><Text style={{ fontFamily: FONT_NAMES.regular, fontSize: 12.5, color: t.onSuccessContainer, lineHeight: 18, marginTop: 2 }}>Já pode treinar offline na academia. As datas e os aparelhos estão salvos neste dispositivo.</Text></AlertBanner> : null}
       {error ? <AlertBanner tone="error">{error}</AlertBanner> : null}
 
@@ -140,11 +142,17 @@ export default function MyWorkoutScreen() {
       ) : null}
 
       {!training ? (
-        <Card style={{ gap: 12 }}>
-          <EmptyState icon="key-outline" title="Nenhum treino atribuído ainda" description="Quando a proprietária ou seu instrutor liberar um planejamento, ele aparecerá aqui. Se você recebeu um código, resgate agora." />
-          <Button title="Tenho um código de treino" icon="key-outline" onPress={() => router.push('/resgatar')} full />
-          <View style={{ backgroundColor: t.surfaceVariant, borderRadius: radius.md, padding: 12, flexDirection: 'row', gap: 9 }}><Ionicons name="shield-checkmark-outline" size={18} color={t.primary} /><Text style={{ flex: 1, fontFamily: FONT_NAMES.regular, fontSize: 12.5, color: t.textSecondary, lineHeight: 18 }}>O código é pessoal e de uso único. Após o resgate, o treino fica vinculado à sua conta e só pode ser acessado por você.</Text></View>
-        </Card>
+        entitlements && !canUseFeature(entitlements, 'training') ? (
+          <Card style={{ gap: 12 }}>
+            <EmptyState icon="lock-closed-outline" title="Treinamento não incluído no plano" description="Assine um plano com treinamento para receber, resgatar e executar seus treinos personalizados." action={<Button title="Ver planos" icon="card-outline" onPress={() => router.push('/assinatura')} />} />
+          </Card>
+        ) : (
+          <Card style={{ gap: 12 }}>
+            <EmptyState icon="key-outline" title="Nenhum treino atribuído ainda" description="Quando a proprietária ou seu instrutor liberar um planejamento, ele aparecerá aqui. Se você recebeu um código, resgate agora." />
+            <Button title="Tenho um código de treino" icon="key-outline" onPress={() => router.push('/resgatar')} full />
+            <View style={{ backgroundColor: t.surfaceVariant, borderRadius: radius.md, padding: 12, flexDirection: 'row', gap: 9 }}><Ionicons name="shield-checkmark-outline" size={18} color={t.primary} /><Text style={{ flex: 1, fontFamily: FONT_NAMES.regular, fontSize: 12.5, color: t.textSecondary, lineHeight: 18 }}>O código é pessoal e de uso único. Após o resgate, o treino fica vinculado à sua conta e só pode ser acessado por você.</Text></View>
+          </Card>
+        )
       ) : (
         <>
           {training.assignment.pending_version_id ? (

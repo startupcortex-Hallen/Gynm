@@ -8,7 +8,13 @@ function loadEnv(file: string): Record<string, string> {
 }
 const creds = loadEnv('.env.e2e.local');
 const BASE = 'http://localhost:8085';
-const TABS = ['Início', 'Meu Treino', 'Exercícios', 'Evolução', 'Perfil'];
+const TABS: Array<{ label: string; route: string }> = [
+  { label: 'Início', route: 'inicio' },
+  { label: 'Meu Treino', route: 'treino' },
+  { label: 'Nutrição', route: 'nutricao' },
+  { label: 'Evolução', route: 'evolucao' },
+  { label: 'Perfil', route: 'perfil' },
+];
 
 async function mobileLogin(page: Page) {
   await page.goto(`${BASE}/login`);
@@ -25,23 +31,29 @@ test('menu inferior: exatamente uma aba ativa, sincronizada com a rota e com alt
   await mobileLogin(page);
   const tab = (label: string) => page.getByRole('tab', { name: label, exact: true });
   await expect(tab('Início')).toHaveAttribute('aria-selected', 'true');
-  for (const label of TABS) {
-    await tab(label).click();
-    await expect(page).toHaveURL(new RegExp(`/${label === 'Início' ? 'inicio' : label === 'Meu Treino' ? 'treino' : label === 'Exercícios' ? 'exercicios' : label === 'Evolução' ? 'evolucao' : 'perfil'}$`), { timeout: 15_000 });
-    await expect(tab(label)).toHaveAttribute('aria-selected', 'true');
+  for (const item of TABS) {
+    await tab(item.label).click();
+    await expect(page).toHaveURL(new RegExp(`/${item.route}$`), { timeout: 15_000 });
+    await expect(tab(item.label)).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('[role="tab"][aria-selected="true"]')).toHaveCount(1);
-    for (const other of TABS.filter((t) => t !== label)) await expect(tab(other)).toHaveAttribute('aria-selected', 'false');
+    for (const other of TABS.filter((t) => t.label !== item.label)) await expect(tab(other.label)).toHaveAttribute('aria-selected', 'false');
   }
   await tab('Início').click();
   await tab('Evolução').click();
-  await tab('Exercícios').click();
+  await tab('Nutrição').click();
   await tab('Início').click();
   await expect(page).toHaveURL(/\/inicio$/);
   await expect(tab('Início')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('[role="tab"][aria-selected="true"]')).toHaveCount(1);
   // Voltar do navegador mantém a aba destacada sincronizada com a rota exibida.
   await page.goBack();
-  await expect(page).toHaveURL(/\/exercicios$/);
-  await expect(tab('Exercícios')).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(/\/nutricao$/);
+  await expect(tab('Nutrição')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('[role="tab"][aria-selected="true"]')).toHaveCount(1);
+  // A biblioteca de exercícios continua acessível fora das abas, a partir de Meu Treino.
+  await page.goto(`${BASE}/treino`);
+  await expect(page.getByText('Meu Treino', { exact: true }).first()).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Biblioteca de exercícios' }).click();
+  await expect(page).toHaveURL(/\/exercicios$/);
+  await expect(page.getByText('Exercícios', { exact: true }).first()).toBeVisible();
 });

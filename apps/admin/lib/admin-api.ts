@@ -2,7 +2,12 @@ import { supabase } from './supabase';
 
 export interface CreateUserResult { user_id?: string; email?: string; role?: string; error?: string; }
 
-export async function adminCreateUser(payload: { email: string; password: string; full_name: string; phone?: string | null; role: 'student' | 'coach' }): Promise<CreateUserResult> {
+export interface CreateUserPayload {
+  email: string; password: string; full_name: string; phone?: string | null; role: 'student' | 'coach' | 'nutritionist';
+  professional_registration?: string; council?: string; registration_uf?: string; specialty?: string; verification_status?: 'pending' | 'verified';
+}
+
+export async function adminCreateUser(payload: CreateUserPayload): Promise<CreateUserResult> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new Error('Sessão expirada. Entre novamente.');

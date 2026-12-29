@@ -9,7 +9,7 @@ import { useAuth, useTheme, FONT_NAMES } from '@/providers';
 const ITEMS: Array<{ name: string; label: string; icon: keyof typeof Ionicons.glyphMap; activeIcon: keyof typeof Ionicons.glyphMap }> = [
   { name: 'inicio', label: 'Início', icon: 'home-outline', activeIcon: 'home' },
   { name: 'treino', label: 'Meu Treino', icon: 'barbell-outline', activeIcon: 'barbell' },
-  { name: 'exercicios', label: 'Exercícios', icon: 'library-outline', activeIcon: 'library' },
+  { name: 'nutricao', label: 'Nutrição', icon: 'restaurant-outline', activeIcon: 'restaurant' },
   { name: 'evolucao', label: 'Evolução', icon: 'stats-chart-outline', activeIcon: 'stats-chart' },
   { name: 'perfil', label: 'Perfil', icon: 'person-outline', activeIcon: 'person' },
 ];
@@ -81,7 +81,7 @@ export default function TabsLayout() {
     }}>
       <Tabs.Screen name="inicio" />
       <Tabs.Screen name="treino" />
-      <Tabs.Screen name="exercicios" />
+      <Tabs.Screen name="nutricao" />
       <Tabs.Screen name="evolucao" />
       <Tabs.Screen name="perfil" />
     </Tabs>

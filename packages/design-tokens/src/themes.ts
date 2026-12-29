@@ -9,7 +9,7 @@ export interface ThemePresentation {
 }
 
 export const THEME_PRESENTATION: ThemePresentation[] = [
-  { id: 'vetor', name: 'VETOR Original', description: 'Grafite profundo, verde-limão elétrico e superfícies sofisticadas.', previewImage: '/themes/vetor.svg' },
+  { id: 'vetor', name: 'LIMOVE Original', description: 'Grafite profundo, verde-limão elétrico e superfícies sofisticadas.', previewImage: '/themes/vetor.svg' },
   { id: 'ocean', name: 'Ocean Blue', description: 'Azul oceano, ciano luminoso e tons escuros elegantes.', previewImage: '/themes/ocean.svg' },
   { id: 'royal', name: 'Royal Purple', description: 'Violeta, roxo profundo e lavanda para uma atmosfera nobre.', previewImage: '/themes/royal.svg' },
   { id: 'sunset', name: 'Sunset Orange', description: 'Laranja queimado, âmbar quente e grafite equilibrado.', previewImage: '/themes/sunset.svg' },
@@ -249,7 +249,7 @@ const rubyDark: Seed = {
 };
 
 export const THEMES: Record<ThemeId, ThemeDefinition> = {
-  vetor: { id: 'vetor', name: 'VETOR Original', description: THEME_PRESENTATION[0].description, light: build('vetor', 'light', vetorLight), dark: build('vetor', 'dark', vetorDark) },
+  vetor: { id: 'vetor', name: 'LIMOVE Original', description: THEME_PRESENTATION[0].description, light: build('vetor', 'light', vetorLight), dark: build('vetor', 'dark', vetorDark) },
   ocean: { id: 'ocean', name: 'Ocean Blue', description: THEME_PRESENTATION[1].description, light: build('ocean', 'light', oceanLight), dark: build('ocean', 'dark', oceanDark) },
   royal: { id: 'royal', name: 'Royal Purple', description: THEME_PRESENTATION[2].description, light: build('royal', 'light', royalLight), dark: build('royal', 'dark', royalDark) },
   sunset: { id: 'sunset', name: 'Sunset Orange', description: THEME_PRESENTATION[3].description, light: build('sunset', 'light', sunsetLight), dark: build('sunset', 'dark', sunsetDark) },

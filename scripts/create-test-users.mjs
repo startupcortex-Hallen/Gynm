@@ -12,8 +12,8 @@ async function rest(pathname, options = {}) { const r = await fetch(`${url}/rest
 // Nunca versionar senha real: use E2E_PASSWORD do ambiente ou gere uma aleatória por execução.
 const PASSWORD = process.env.E2E_PASSWORD ?? `Vetor-${randomBytes(12).toString('base64url')}!7`;
 const users = [
-  { email: 'proprietaria@vetor.test', full_name: 'Proprietária VETOR', role: 'owner' },
-  { email: 'treinador@vetor.test', full_name: 'Treinador VETOR', role: 'coach' },
+  { email: 'proprietaria@vetor.test', full_name: 'Proprietária LIMOVE', role: 'owner' },
+  { email: 'treinador@vetor.test', full_name: 'Treinador LIMOVE', role: 'coach' },
   { email: 'aluno@vetor.test', full_name: 'Aluno Teste', role: 'student' },
   { email: 'aluno2@vetor.test', full_name: 'Segundo Aluno', role: 'student' },
 ];

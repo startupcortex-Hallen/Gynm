@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getInfinitePayConfig } from '@/lib/infinitepay';
 
 export async function GET() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
@@ -9,5 +10,14 @@ export async function GET() {
     if (url) { const response = await fetch(`${url}/auth/v1/health`, { headers: publicKey ? { apikey: publicKey } : undefined, cache: 'no-store' }); reachable = response.ok; } else { reachable = false; }
   } catch { reachable = false; }
   const ok = Boolean(url && publicKey && serviceKey && reachable);
-  return NextResponse.json({ ok, service: 'vetor-admin', checks: { supabaseUrl: Boolean(url), publishableKey: Boolean(publicKey), serverServiceKey: Boolean(serviceKey), authReachable: reachable } }, { status: ok ? 200 : 503 });
+  const pay = getInfinitePayConfig();
+  return NextResponse.json({
+    ok, service: 'limove-admin',
+    checks: { supabaseUrl: Boolean(url), publishableKey: Boolean(publicKey), serverServiceKey: Boolean(serviceKey), authReachable: reachable },
+    integrations: {
+      infinitepay: { configured: pay.configured, handleConfigured: Boolean(pay.handle), apiKeyConfigured: Boolean(pay.apiKey), webhookUrlConfigured: Boolean(pay.webhookUrl), appUrlConfigured: Boolean(pay.appUrl), recurrenceOfficial: false },
+      webhookPath: '/api/webhooks/infinitepay',
+      note: 'A API do Checkout Integrado da InfinitePay não possui cobrança recorrente; renovações são novas cobranças avulsas.',
+    },
+  }, { status: ok ? 200 : 503 });
 }

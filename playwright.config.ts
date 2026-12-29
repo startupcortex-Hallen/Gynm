@@ -28,11 +28,5 @@ export default defineConfig({
       reuseExistingServer: true,
       timeout: 60_000,
     },
-    {
-      command: 'node scripts/serve-static.mjs apps/anatomy-viewer/dist 5174',
-      url: 'http://localhost:5174',
-      reuseExistingServer: true,
-      timeout: 60_000,
-    },
   ],
 });

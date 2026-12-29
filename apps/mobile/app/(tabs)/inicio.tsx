@@ -6,20 +6,22 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth, useTheme, FONT_NAMES } from '@/providers';
 import { AlertBanner, Avatar, Button, Card, EmptyState, Header, IconButton, RingProgress, Screen, SectionTitle, Skeleton } from '@/components/ui';
 import { greetingForNow } from '@/lib/helpers';
-import { formatDate, formatDuration, formatKg } from '@vetor/core';
+import { canUseFeature, formatDate, formatDuration, formatKg, type FeatureKey } from '@vetor/core';
 import { getUnfinishedSession, loadActiveTraining, type ActiveTraining, type LocalSession } from '@/lib/training';
 import { supabase } from '@/lib/supabase';
+import { useEntitlements } from '@/lib/use-entitlements';
 
 interface ContentItem { id: string; title: string; subtitle: string | null; body: string | null; type: string; }
-const QUICK_LINKS: Array<{ label: string; icon: keyof typeof Ionicons.glyphMap; route: string }> = [
-  { label: 'Exercícios', icon: 'barbell-outline', route: '/(tabs)/exercicios' },
+const QUICK_LINKS: Array<{ label: string; icon: keyof typeof Ionicons.glyphMap; route: string; feature?: FeatureKey }> = [
+  { label: 'Exercícios', icon: 'barbell-outline', route: '/exercicios', feature: 'exercise_library' },
   { label: 'Anatomia', icon: 'body-outline', route: '/anatomia' },
-  { label: 'Comunidade', icon: 'people-outline', route: '/comunidade' },
-  { label: 'Desafios', icon: 'flag-outline', route: '/desafios' },
+  { label: 'Comunidade', icon: 'people-outline', route: '/comunidade', feature: 'community' },
+  { label: 'Desafios', icon: 'flag-outline', route: '/desafios', feature: 'challenges' },
 ];
 
 export default function HomeScreen() {
   const { user, profile } = useAuth(); const { tokens: t, space, radius } = useTheme(); const router = useRouter();
+  const { entitlements } = useEntitlements();
   const [loading, setLoading] = useState(true); const [training, setTraining] = useState<ActiveTraining | null>(null); const [weekSessions, setWeekSessions] = useState(0); const [totalSessions, setTotalSessions] = useState(0); const [prCount, setPrCount] = useState(0); const [latestWeight, setLatestWeight] = useState<number | null>(null); const [contents, setContents] = useState<ContentItem[]>([]); const [unread, setUnread] = useState(0); const [unfinished, setUnfinished] = useState<LocalSession | null>(null);
 
   const load = useCallback(async () => {
@@ -43,6 +45,9 @@ export default function HomeScreen() {
   const frequency = training?.assignment.version?.frequency_per_week ?? 0;
   const progress = frequency > 0 ? Math.min(1, weekSessions / frequency) : 0;
   const nextDay = training?.weeks[0]?.days[0] ?? null;
+  // O card do planejamento usa gradiente escuro em todos os temas; o texto precisa
+  // ser sempre claro (no modo noturno, t.onPrimary é escuro porque o primário é claro).
+  const onGradient = t.isDark ? t.textPrimary : t.onPrimary;
 
   return (
     <Screen>
@@ -62,18 +67,23 @@ export default function HomeScreen() {
         <LinearGradient colors={[t.gradientFrom, t.gradientTo]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: radius.xl, padding: 20, gap: 16 }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
             <View style={{ flex: 1, gap: 6 }}>
-              <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}><Text style={{ fontFamily: FONT_NAMES.bold, fontSize: 10.5, color: t.onPrimary, letterSpacing: 0.6 }}>SEU PLANEJAMENTO ATUAL</Text></View>
-              <Text style={{ fontFamily: FONT_NAMES.displayExtra, fontSize: 25, lineHeight: 29, color: t.onPrimary, letterSpacing: -0.5 }}>{training.assignment.program.name}</Text>
-              <Text style={{ fontFamily: FONT_NAMES.regular, fontSize: 13, color: t.onPrimary, opacity: 0.86 }}>Versão {training.assignment.version?.version_no} · {frequency}x por semana{training.assignment.end_date ? ` · até ${formatDate(training.assignment.end_date)}` : ''}</Text>
+              <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}><Text style={{ fontFamily: FONT_NAMES.bold, fontSize: 10.5, color: onGradient, letterSpacing: 0.6 }}>SEU PLANEJAMENTO ATUAL</Text></View>
+              <Text style={{ fontFamily: FONT_NAMES.displayExtra, fontSize: 25, lineHeight: 29, color: onGradient, letterSpacing: -0.5 }}>{training.assignment.program.name}</Text>
+              <Text style={{ fontFamily: FONT_NAMES.regular, fontSize: 13, color: onGradient, opacity: 0.86 }}>Versão {training.assignment.version?.version_no} · {frequency}x por semana{training.assignment.end_date ? ` · até ${formatDate(training.assignment.end_date)}` : ''}</Text>
             </View>
             <View style={{ backgroundColor: t.surfaceElevated, borderRadius: 24, padding: 5 }}><RingProgress progress={progress} size={76} label={`${weekSessions}/${frequency || '—'}`} sublabel="semana" /></View>
           </View>
-          <Text style={{ fontFamily: FONT_NAMES.medium, fontSize: 13.5, color: t.onPrimary, opacity: 0.9 }}>{weekSessions === 0 ? 'Sua semana começa com o próximo treino. Vá no seu ritmo.' : weekSessions >= frequency ? 'Meta semanal concluída. Excelente consistência!' : `Você já concluiu ${weekSessions} de ${frequency} treinos nesta semana.`}</Text>
+          <Text style={{ fontFamily: FONT_NAMES.medium, fontSize: 13.5, color: onGradient, opacity: 0.9 }}>{weekSessions === 0 ? 'Sua semana começa com o próximo treino. Vá no seu ritmo.' : weekSessions >= frequency ? 'Meta semanal concluída. Excelente consistência!' : `Você já concluiu ${weekSessions} de ${frequency} treinos nesta semana.`}</Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Pressable onPress={() => router.push('/(tabs)/treino')} accessibilityRole="button" style={({ pressed }) => [{ flex: 1, backgroundColor: t.surfaceElevated, borderRadius: radius.md, paddingVertical: 12, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 6 }, pressed && { opacity: 0.85 }]}><Ionicons name="barbell" size={17} color={t.textPrimary} /><Text style={{ fontFamily: FONT_NAMES.bold, fontSize: 13.5, color: t.textPrimary }}>Abrir Meu Treino</Text></Pressable>
           </View>
         </LinearGradient>
-      ) : loading ? <Skeleton height={200} radius={radius.xl} /> : (
+      ) : loading ? <Skeleton height={200} radius={radius.xl} /> : entitlements && !canUseFeature(entitlements, 'training') ? (
+        <Card style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: t.primaryContainer, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="lock-closed-outline" size={21} color={t.onPrimaryContainer} /></View><View style={{ flex: 1 }}><Text style={{ fontFamily: FONT_NAMES.displayBold, fontSize: 17, color: t.textPrimary }}>Treinamento não incluído no seu plano</Text><Text style={{ fontFamily: FONT_NAMES.regular, fontSize: 13, color: t.textSecondary, marginTop: 2 }}>Assine um plano com treinamento para receber e executar seus treinos personalizados.</Text></View></View>
+          <Button title="Ver planos" icon="card-outline" onPress={() => router.push('/assinatura')} full />
+        </Card>
+      ) : (
         <Card style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: t.primaryContainer, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="key-outline" size={21} color={t.onPrimaryContainer} /></View><View style={{ flex: 1 }}><Text style={{ fontFamily: FONT_NAMES.displayBold, fontSize: 17, color: t.textPrimary }}>Libere seu planejamento</Text><Text style={{ fontFamily: FONT_NAMES.regular, fontSize: 13, color: t.textSecondary, marginTop: 2 }}>Você ainda não tem um treino ativo. Use o código entregue pela equipe.</Text></View></View>
           <Button title="Tenho um código de treino" icon="key-outline" onPress={() => router.push('/resgatar')} full />
@@ -104,11 +114,14 @@ export default function HomeScreen() {
       <View style={{ gap: 10 }}>
         <SectionTitle title="Acesso rápido" />
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {QUICK_LINKS.map((q) => (
-            <Pressable key={q.label} onPress={() => router.push(q.route as never)} accessibilityRole="button" accessibilityLabel={q.label} style={({ pressed }) => [{ flex: 1, backgroundColor: t.cardBackground, borderWidth: 1, borderColor: t.cardBorder, borderRadius: radius.lg, paddingVertical: 14, alignItems: 'center', gap: 7 }, pressed && { opacity: 0.8 }]}>
-              <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: t.surfaceVariant, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={q.icon} size={20} color={t.primary} /></View><Text style={{ fontFamily: FONT_NAMES.semibold, fontSize: 11.5, color: t.textSecondary }}>{q.label}</Text>
-            </Pressable>
-          ))}
+          {QUICK_LINKS.map((q) => {
+            const locked = Boolean(q.feature && entitlements && !canUseFeature(entitlements, q.feature));
+            return (
+              <Pressable key={q.label} onPress={() => router.push((locked ? '/assinatura' : q.route) as never)} accessibilityRole="button" accessibilityLabel={locked ? `${q.label} — disponível em planos` : q.label} style={({ pressed }) => [{ flex: 1, backgroundColor: t.cardBackground, borderWidth: 1, borderColor: t.cardBorder, borderRadius: radius.lg, paddingVertical: 14, alignItems: 'center', gap: 7 }, pressed && { opacity: 0.8 }]}>
+                <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: t.surfaceVariant, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={locked ? 'lock-closed-outline' : q.icon} size={20} color={locked ? t.textMuted : t.primary} /></View><Text style={{ fontFamily: FONT_NAMES.semibold, fontSize: 11.5, color: locked ? t.textMuted : t.textSecondary }}>{q.label}</Text>
+              </Pressable>
+            );
+          })}
         </View>
       </View>
 

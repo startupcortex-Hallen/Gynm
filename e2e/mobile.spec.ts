@@ -11,7 +11,7 @@ const local = loadEnv('.env.local'); const creds = loadEnv('.env.e2e.local');
 const BASE = 'http://localhost:8085';
 const shotDir = path.resolve(process.cwd(), 'screenshots', 'mobile-themes'); mkdirSync(shotDir, { recursive: true });
 const themes = [
-  { id: 'vetor', name: 'VETOR Original' }, { id: 'ocean', name: 'Ocean Blue' }, { id: 'royal', name: 'Royal Purple' },
+  { id: 'vetor', name: 'LIMOVE Original' }, { id: 'ocean', name: 'Ocean Blue' }, { id: 'royal', name: 'Royal Purple' },
   { id: 'sunset', name: 'Sunset Orange' }, { id: 'ruby', name: 'Ruby Red' },
 ];
 

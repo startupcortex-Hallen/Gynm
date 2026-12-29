@@ -1,15 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, useColorScheme, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { DEFAULT_APPEARANCE_PREFERENCE, THEME_PRESENTATION, THEMES, applyHighContrastTokens, getTheme, resolveColorMode, type AppearanceMode, type AppearancePreference, type ThemeId, type ThemeTokens } from '@vetor/design-tokens';
 import { useTheme, FONT_NAMES } from '@/providers';
-import { AlertBanner, Button, Header, Screen } from '@/components/ui';
+import { AlertBanner, Button, Header, Screen, Toggle } from '@/components/ui';
 
 function Preview({ tokens: p }: { tokens: ThemeTokens }) {
   return (
     <View style={{ backgroundColor: p.background, borderRadius: 16, borderWidth: 1, borderColor: p.border, padding: 11, gap: 8 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ fontFamily: FONT_NAMES.displayExtra, fontSize: 10, letterSpacing: 1.8, color: p.textPrimary }}>VETOR</Text><View style={{ flexDirection: 'row', gap: 4 }}>{[p.primary, p.info, p.warning].map((c, i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c }} />)}</View></View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ fontFamily: FONT_NAMES.displayExtra, fontSize: 10, letterSpacing: 1.8, color: p.textPrimary }}>LIMOVE</Text><View style={{ flexDirection: 'row', gap: 4 }}>{[p.primary, p.info, p.warning].map((c, i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c }} />)}</View></View>
       <Text style={{ fontFamily: FONT_NAMES.displayExtra, fontSize: 18, lineHeight: 21, color: p.textPrimary }}>Seu treino,{'\n'}no seu ritmo.</Text>
       <View style={{ flexDirection: 'row', gap: 7 }}>
         <View style={{ flex: 1.15, backgroundColor: p.surfaceElevated, borderRadius: 10, borderWidth: 1, borderColor: p.border, padding: 8, gap: 5 }}><Text style={{ fontFamily: FONT_NAMES.bold, fontSize: 8, color: p.textMuted }}>VOLUME SEMANAL</Text><Text style={{ fontFamily: FONT_NAMES.displayExtra, fontSize: 16, color: p.textPrimary }}>12,4 t</Text><View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 26 }}>{[45, 72, 55, 88, 66, 96].map((h, i) => <View key={i} style={{ flex: 1, height: `${h}%`, backgroundColor: p.chartColors[i % p.chartColors.length], borderRadius: 3 }} />)}</View></View>
@@ -21,19 +21,25 @@ function Preview({ tokens: p }: { tokens: ThemeTokens }) {
 }
 
 export default function AppearanceScreen() {
-  const router = useRouter(); const { tokens, preference, active, isPreviewing, preview, cancelPreview, apply, reset } = useTheme(); const t = tokens;
-  const [systemDark] = useState(false); const [busy, setBusy] = useState<'apply' | 'reset' | null>(null); const [message, setMessage] = useState<string | null>(null);
+  const router = useRouter(); const { tokens, preference, active, isPreviewing, preview, cancelPreview, apply, reset, isDark, setAppearance } = useTheme(); const t = tokens;
+  const systemDark = useColorScheme() === 'dark'; const [busy, setBusy] = useState<'apply' | 'reset' | null>(null); const [message, setMessage] = useState<string | null>(null);
   const mode = resolveColorMode(active.appearance, systemDark);
   const update = (patch: Partial<AppearancePreference>) => preview({ ...active, ...patch });
   const options = useMemo(() => THEME_PRESENTATION.map((meta) => { const raw = getTheme(meta.id, mode); return { ...meta, raw, tokens: active.highContrast ? applyHighContrastTokens(raw) : raw }; }), [mode, active.highContrast]);
   const doApply = async () => { setBusy('apply'); const r = await apply(active); setBusy(null); setMessage(r.synced ? 'Tema aplicado e sincronizado com sua conta.' : r.error ?? 'Tema aplicado neste dispositivo.'); };
   const doReset = async () => { setBusy('reset'); const r = await reset(); setBusy(null); setMessage(r.synced ? 'Aparência padrão restaurada e sincronizada.' : 'Aparência padrão restaurada neste dispositivo.'); };
+  const doToggleDark = async (enabled: boolean) => { const r = await setAppearance(enabled ? 'dark' : 'light'); setMessage(r.synced ? (enabled ? 'Modo noturno ativado em todas as telas.' : 'Modo noturno desativado.') : r.error ?? 'Modo noturno atualizado neste dispositivo.'); };
 
   return (
     <Screen>
-      <Header title="Aparência" subtitle="Personalize o VETOR com pré-visualização instantânea" onBack={() => router.back()} right={<View />} />
+      <Header title="Aparência" subtitle="Personalize o LIMOVE com pré-visualização instantânea" onBack={() => router.back()} right={<View />} />
       {message ? <AlertBanner tone="success">{message}</AlertBanner> : null}
       {isPreviewing ? <AlertBanner tone="info">Pré-visualizando — toque em “Aplicar tema” para salvar.</AlertBanner> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: tokens.surface, borderWidth: 1.5, borderColor: isDark ? tokens.primary : tokens.border, borderRadius: 18, padding: 14 }}>
+        <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: tokens.primaryContainer, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={isDark ? 'moon' : 'sunny'} size={21} color={tokens.onPrimaryContainer} /></View>
+        <View style={{ flex: 1 }}><Text style={{ fontFamily: FONT_NAMES.displayBold, fontSize: 15.5, color: tokens.textPrimary }}>Modo noturno</Text><Text style={{ fontFamily: FONT_NAMES.regular, fontSize: 12.5, color: tokens.textSecondary, marginTop: 2 }}>{isDark ? 'Ativado em todas as telas' : 'Desativado — usando o modo claro'}</Text></View>
+        <Toggle value={isDark} onChange={(v) => void doToggleDark(v)} label="Modo noturno" />
+      </View>
       <View style={{ gap: 8 }}>
         <Text style={{ fontFamily: FONT_NAMES.bold, fontSize: 12, color: tokens.textSecondary, textTransform: 'uppercase', letterSpacing: 0.5 }}>Modo de aparência</Text>
         <View style={{ flexDirection: 'row', backgroundColor: tokens.surfaceVariant, borderRadius: tokens.border ? 16 : 16, borderWidth: 1, borderColor: tokens.border, padding: 4, gap: 4 }}>

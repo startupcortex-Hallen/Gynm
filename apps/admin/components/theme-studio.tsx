@@ -29,7 +29,7 @@ function ThemePreview({ tokens }: { tokens: ThemeTokens }) {
   return (
     <div className="theme-preview" style={previewVars(tokens)} aria-hidden>
       <div className="tp-top">
-        <span className="tp-logo">VETOR</span>
+        <span className="tp-logo">LIMOVE</span>
         <div className="tp-dots">
           <span className="tp-dot" style={{ background: tokens.primary }} />
           <span className="tp-dot" style={{ background: tokens.info }} />
@@ -174,7 +174,7 @@ export function ThemeStudio({ compact = false }: { compact?: boolean }) {
       </div>
 
       <div className="row-between">
-        <span className="small muted">Prévia no modo {effectiveMode === 'dark' ? 'escuro' : 'claro'} · {THEMES[active.themeId]?.name ?? 'VETOR Original'}. Alterne o modo acima para comparar.</span>
+        <span className="small muted">Prévia no modo {effectiveMode === 'dark' ? 'escuro' : 'claro'} · {THEMES[active.themeId]?.name ?? 'LIMOVE Original'}. Alterne o modo acima para comparar.</span>
         <Button variant="ghost" size="sm" icon={Sun} onClick={() => updateDraft({ appearance: otherMode })}>
           Ver no modo {otherMode === 'dark' ? 'escuro' : 'claro'}
         </Button>

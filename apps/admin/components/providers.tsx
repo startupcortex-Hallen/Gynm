@@ -12,16 +12,30 @@ import type { AppRole, CoachPermissions, Profile, UserSettings } from '@vetor/co
 import { AlertCircle, CheckCircle2, Info, Loader2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
+export interface NutritionistProfile {
+  user_id: string;
+  professional_registration: string;
+  council: string;
+  registration_uf: string;
+  specialty: string | null;
+  bio: string | null;
+  verification_status: 'pending' | 'verified' | 'rejected' | 'suspended';
+  verified_at: string | null;
+}
+
 interface AuthContextValue {
   user: User | null;
   profile: Profile | null;
   roles: AppRole[];
   permissions: CoachPermissions | null;
   settings: UserSettings | null;
+  nutritionistProfile: NutritionistProfile | null;
   loading: boolean;
   isOwner: boolean;
   isCoach: boolean;
+  isNutritionist: boolean;
   isStaff: boolean;
+  canManageNutrition: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -52,28 +66,31 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [permissions, setPermissions] = useState<CoachPermissions | null>(null);
   const [settings, setSettings] = useState<UserSettings | null>(null);
+  const [nutritionistProfile, setNutritionistProfile] = useState<NutritionistProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const mounted = useRef(true);
 
   const loadContext = useCallback(async (nextUser: User | null) => {
     if (!nextUser) {
-      setProfile(null); setRoles([]); setPermissions(null); setSettings(null); return;
+      setProfile(null); setRoles([]); setPermissions(null); setSettings(null); setNutritionistProfile(null); return;
     }
     try {
-      const [profileRes, rolesRes, permsRes, settingsRes] = await Promise.all([
+      const [profileRes, rolesRes, permsRes, settingsRes, nutriRes] = await Promise.all([
         supabase.from('profiles').select('*').eq('id', nextUser.id).maybeSingle(),
         supabase.from('user_roles').select('role').eq('user_id', nextUser.id),
         supabase.from('coach_permissions').select('*').eq('user_id', nextUser.id).maybeSingle(),
         supabase.from('user_settings').select('*').eq('user_id', nextUser.id).maybeSingle(),
+        supabase.from('nutritionist_profiles').select('*').eq('user_id', nextUser.id).maybeSingle(),
       ]);
       if (!mounted.current) return;
       setProfile((profileRes.data as Profile | null) ?? null);
       setRoles(((rolesRes.data ?? []) as Array<{ role: AppRole }>).map((r) => r.role));
       setPermissions((permsRes.data as CoachPermissions | null) ?? null);
       setSettings(mapSettings(settingsRes.data as Record<string, unknown> | null, nextUser.id));
+      setNutritionistProfile((nutriRes.data as NutritionistProfile | null) ?? null);
     } catch {
       if (mounted.current) {
-        setProfile(null); setRoles([]); setPermissions(null); setSettings(null);
+        setProfile(null); setRoles([]); setPermissions(null); setSettings(null); setNutritionistProfile(null);
       }
     }
   }, []);
@@ -116,7 +133,7 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
-    setUser(null); setProfile(null); setRoles([]); setPermissions(null); setSettings(null);
+    setUser(null); setProfile(null); setRoles([]); setPermissions(null); setSettings(null); setNutritionistProfile(null);
   }, []);
 
   const refresh = useCallback(async () => {
@@ -127,15 +144,18 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const isOwner = roles.includes('owner');
   const isCoach = roles.includes('coach');
+  const isNutritionist = roles.includes('nutritionist');
   const can = useCallback((permission: keyof CoachPermissions) => {
     if (isOwner) return true;
     return Boolean(isCoach && permissions?.[permission]);
   }, [isOwner, isCoach, permissions]);
+  const canManageNutrition = isOwner || (isNutritionist && nutritionistProfile?.verification_status === 'verified');
 
   const value = useMemo<AuthContextValue>(() => ({
-    user, profile, roles, permissions, settings, loading, isOwner, isCoach, isStaff: isOwner || isCoach,
+    user, profile, roles, permissions, settings, nutritionistProfile, loading, isOwner, isCoach, isNutritionist,
+    isStaff: isOwner || isCoach || isNutritionist, canManageNutrition,
     signIn, signOut, refresh, can,
-  }), [user, profile, roles, permissions, settings, loading, isOwner, isCoach, signIn, signOut, refresh, can]);
+  }), [user, profile, roles, permissions, settings, nutritionistProfile, loading, isOwner, isCoach, isNutritionist, canManageNutrition, signIn, signOut, refresh, can]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
@@ -280,7 +300,7 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [persist]);
 
   const value = useMemo<ThemeContextValue>(() => ({
-    preference, active, isPreviewing: previewPref !== null, isDark: active.appearance === 'dark',
+    preference, active, isPreviewing: previewPref !== null, isDark: resolveColorMode(active.appearance, systemDark) === 'dark',
     customizerOpen,
     preview: setPreviewPref,
     cancelPreview: () => setPreviewPref(null),
@@ -289,7 +309,7 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
     setTheme: async (themeId) => { await apply({ ...preference, themeId }); },
     openCustomizer: () => setCustomizerOpen(true),
     closeCustomizer: () => { setPreviewPref(null); setCustomizerOpen(false); },
-  }), [preference, active, previewPref, customizerOpen, apply, reset]);
+  }), [preference, active, previewPref, customizerOpen, systemDark, apply, reset]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

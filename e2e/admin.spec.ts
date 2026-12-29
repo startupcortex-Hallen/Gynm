@@ -8,7 +8,7 @@ function loadEnv(file: string): Record<string, string> {
 }
 const creds = loadEnv('.env.e2e.local');
 const themes = [
-  { id: 'vetor', name: 'VETOR Original' },
+  { id: 'vetor', name: 'LIMOVE Original' },
   { id: 'ocean', name: 'Ocean Blue' },
   { id: 'royal', name: 'Royal Purple' },
   { id: 'sunset', name: 'Sunset Orange' },

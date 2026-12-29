@@ -8,7 +8,7 @@ import { ThemeStudio } from './theme-studio';
 export function GlobalCustomizer() {
   const { customizerOpen, closeCustomizer } = useTheme();
   return (
-    <Modal open={customizerOpen} onClose={closeCustomizer} title="Aparência" description="Personalize o VETOR com pré-visualização instantânea em todo o aplicativo." size="xl">
+    <Modal open={customizerOpen} onClose={closeCustomizer} title="Aparência" description="Personalize o LIMOVE com pré-visualização instantânea em todo o aplicativo." size="xl">
       <ThemeStudio compact />
     </Modal>
   );

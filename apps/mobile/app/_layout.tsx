@@ -26,7 +26,7 @@ function Navigator() {
     if (!user && !isPublic) { router.replace('/login'); return; }
     // Rotas exclusivas do aluno: proprietária e personal trainer são redirecionados
     // para a tela de orientação (o painel de gestão fica no navegador).
-    const studentOnly = root === '(tabs)' || root === 'sessao' || root === 'resgatar' || root === 'onboarding';
+    const studentOnly = root === '(tabs)' || root === 'sessao' || root === 'resgatar' || root === 'onboarding' || root === 'assinatura' || root === 'exercicios';
     if (user && profile && roles.length > 0 && !roles.includes('student') && studentOnly) router.replace('/');
   }, [user, profile, roles, loading, segments, router]);
 
@@ -43,11 +43,12 @@ function Navigator() {
         <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
         <Stack.Screen name="aparencia" options={{ presentation: 'modal' }} />
         <Stack.Screen name="perfil-editar" />
+        <Stack.Screen name="assinatura" />
+        <Stack.Screen name="exercicios" />
         <Stack.Screen name="resgatar" options={{ presentation: 'modal' }} />
         <Stack.Screen name="sessao/[id]" options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="exercicio/[id]" />
         <Stack.Screen name="anatomia" />
-        <Stack.Screen name="anatomia3d" />
         <Stack.Screen name="post/[id]" />
       </Stack>
     </>

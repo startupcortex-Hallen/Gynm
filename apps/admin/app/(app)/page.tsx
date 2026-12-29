@@ -160,14 +160,14 @@ export default function DashboardPage() {
       <section className="feature-panel">
         <div className="row-between" style={{ position: 'relative', zIndex: 1, alignItems: 'flex-end' }}>
           <div style={{ maxWidth: 620 }}>
-            <span className="badge" style={{ background: 'color-mix(in srgb, var(--color-on-primary) 14%, transparent)', color: 'inherit', borderColor: 'color-mix(in srgb, var(--color-on-primary) 22%, transparent)' }}>
+            <span className="badge" style={{ background: 'color-mix(in srgb, var(--color-on-gradient) 14%, transparent)', color: 'inherit', borderColor: 'color-mix(in srgb, var(--color-on-gradient) 22%, transparent)' }}>
               <Activity size={12} /> Semana atual
             </span>
             <h2 style={{ fontSize: 'clamp(24px, 3vw, 34px)', marginTop: 12 }}>{stats.sessionsWeek} {stats.sessionsWeek === 1 ? 'treino concluído' : 'treinos concluídos'} nesta semana</h2>
             <p style={{ marginTop: 8 }}>{stats.activeAssignments} planejamento{stats.activeAssignments === 1 ? '' : 's'} ativo{stats.activeAssignments === 1 ? '' : 's'} · {stats.students} aluno{stats.students === 1 ? '' : 's'} · {upcoming.length} próximo{upcoming.length === 1 ? '' : 's'} treino{upcoming.length === 1 ? '' : 's'} programado{upcoming.length === 1 ? '' : 's'} · {stats.pendingCodes} aguardando resgate</p>
           </div>
           <div className="row">
-            {can('can_manage_codes') || isOwner ? <Link href="/codigos" className="btn btn-secondary" style={{ background: 'color-mix(in srgb, var(--color-on-primary) 14%, transparent)', color: 'inherit', borderColor: 'color-mix(in srgb, var(--color-on-primary) 24%, transparent)' }}><KeyRound size={16} /> Códigos</Link> : null}
+            {can('can_manage_codes') || isOwner ? <Link href="/codigos" className="btn btn-secondary" style={{ background: 'color-mix(in srgb, var(--color-on-gradient) 14%, transparent)', color: 'inherit', borderColor: 'color-mix(in srgb, var(--color-on-gradient) 24%, transparent)' }}><KeyRound size={16} /> Códigos</Link> : null}
             {(isOwner || can('can_create_programs')) ? <Link href="/treinos?novo=1" className="btn" style={{ background: 'var(--color-surface-elevated)', color: 'var(--color-text-primary)' }}><Plus size={16} /> Novo treino</Link> : null}
           </div>
         </div>

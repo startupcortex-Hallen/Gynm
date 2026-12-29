@@ -50,7 +50,7 @@ const methodId = Object.fromEntries(methods.map((item) => [item.slug, uuidFor(`m
 const divisionId = Object.fromEntries(divisions.map((item) => [item.slug, uuidFor(`division:${item.slug}`)]));
 
 let base = [];
-base.push('-- Dados de referência do VETOR. Todos os registros são editáveis pela proprietária.');
+base.push('-- Dados de referência do LIMOVE. Todos os registros são editáveis pela proprietária.');
 base.push('begin;');
 for (const [i, [slug, name, region, view, keys]] of muscleSeeds.entries()) {
   base.push(`insert into public.muscle_groups(id, slug, name, region, view_side, anatomy_keys, sort_order) values (${q(muscleId[slug])}, ${q(slug)}, ${q(name)}, ${q(region)}, ${q(view)}, ${arr(keys)}, ${i + 1}) on conflict (slug) do nothing;`);
@@ -78,7 +78,7 @@ for (const [i, c] of contentItems.entries()) {
   const id = uuidFor(`content:${c.title}`);
   base.push(`insert into public.content_items(id, title, subtitle, body, type, audience, status, is_featured, sort_order) values (${q(id)}, ${q(c.title)}, ${q(c.subtitle)}, ${q(c.body)}, ${q(c.type)}, 'all', 'active', ${c.featured}, ${c.sort}) on conflict (id) do nothing;`);
 }
-base.push(`insert into public.app_settings(key, value) values ('community_enabled', 'true'::jsonb), ('app_name', '"VETOR"'::jsonb), ('community_guidelines', '"Respeite outros alunos, não compartilhe dados pessoais ou orientações médicas e denuncie conteúdos inadequados."'::jsonb) on conflict (key) do nothing;`);
+base.push(`insert into public.app_settings(key, value) values ('community_enabled', 'true'::jsonb), ('app_name', '"LIMOVE"'::jsonb), ('community_guidelines', '"Respeite outros alunos, não compartilhe dados pessoais ou orientações médicas e denuncie conteúdos inadequados."'::jsonb) on conflict (key) do nothing;`);
 base.push('commit;');
 await writeFile(path.join(outDir, '001_base.sql'), base.join('\n'), 'utf8');
 
@@ -295,7 +295,7 @@ const restSeed = {
   content_items: contentItems.map((c) => ({ id: uuidFor(`content:${c.title}`), title: c.title, subtitle: c.subtitle, body: c.body, type: c.type, audience: 'all', status: 'active', is_featured: c.featured, sort_order: c.sort })),
   app_settings: [
     { key: 'community_enabled', value: true },
-    { key: 'app_name', value: 'VETOR' },
+    { key: 'app_name', value: 'LIMOVE' },
     { key: 'community_guidelines', value: 'Respeite outros alunos, não compartilhe dados pessoais ou orientações médicas e denuncie conteúdos inadequados.' },
   ],
   exercises: exerciseRows.map((x) => ({

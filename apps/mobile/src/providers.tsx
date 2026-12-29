@@ -152,9 +152,10 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
 export function useAuth() { const ctx = useContext(AuthContext); if (!ctx) throw new Error('useAuth fora do AuthProvider'); return ctx; }
 
 interface ThemeContextValue {
-  tokens: ThemeTokens; t: ThemeTokens; mode: ColorMode; preference: AppearancePreference; active: AppearancePreference; isPreviewing: boolean; fontsLoaded: boolean;
+  tokens: ThemeTokens; t: ThemeTokens; mode: ColorMode; isDark: boolean; preference: AppearancePreference; active: AppearancePreference; isPreviewing: boolean; fontsLoaded: boolean;
   font: { display: string; body: string }; space: typeof spacing; radius: typeof radii;
   preview: (p: AppearancePreference) => void; cancelPreview: () => void; apply: (p: AppearancePreference) => Promise<{ synced: boolean; error?: string }>; reset: () => Promise<{ synced: boolean; error?: string }>;
+  setAppearance: (appearance: AppearanceMode) => Promise<{ synced: boolean; error?: string }>; toggleDarkMode: () => Promise<{ synced: boolean; error?: string }>;
 }
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
@@ -220,11 +221,13 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const apply = useCallback(async (next: AppearancePreference) => { setPreference(next); setPreviewPref(null); return persist(next); }, [persist]);
   const reset = useCallback(async () => { const def = { ...DEFAULT_APPEARANCE_PREFERENCE }; setPreference(def); setPreviewPref(null); return persist(def); }, [persist]);
+  const setAppearance = useCallback(async (appearance: AppearanceMode) => apply({ ...active, appearance }), [active, apply]);
+  const toggleDarkMode = useCallback(async () => setAppearance(mode === 'dark' ? 'light' : 'dark'), [mode, setAppearance]);
 
   const value = useMemo<ThemeContextValue>(() => ({
-    tokens, t: tokens, mode, preference, active, isPreviewing: previewPref !== null, fontsLoaded: key !== null, font: { display: 'Sora_700Bold', body: 'Manrope_400Regular' }, space: spacing, radius: radii,
-    preview: setPreviewPref, cancelPreview: () => setPreviewPref(null), apply, reset,
-  }), [tokens, mode, preference, active, previewPref, key, apply, reset]);
+    tokens, t: tokens, mode, isDark: mode === 'dark', preference, active, isPreviewing: previewPref !== null, fontsLoaded: key !== null, font: { display: 'Sora_700Bold', body: 'Manrope_400Regular' }, space: spacing, radius: radii,
+    preview: setPreviewPref, cancelPreview: () => setPreviewPref(null), apply, reset, setAppearance, toggleDarkMode,
+  }), [tokens, mode, preference, active, previewPref, key, apply, reset, setAppearance, toggleDarkMode]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

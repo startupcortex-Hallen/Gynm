@@ -15,7 +15,51 @@ async function readTrainingCache(userId: string): Promise<ActiveTraining | null>
   try { const cached = await AsyncStorage.getItem(cacheKey(userId)); return cached ? (JSON.parse(cached) as ActiveTraining) : null; } catch { return null; }
 }
 
+function mapRpcTraining(payload: Record<string, any>): ActiveTraining | null {
+  const assignment = payload.assignment;
+  if (!assignment) return null;
+  const exercises = new Map<string, Record<string, any>>((payload.exercises ?? []).map((e: Record<string, any>) => [String(e.id), e]));
+  const equipments = new Map<string, { name: string; illustration_key: string | null }>((payload.equipment ?? []).map((e: Record<string, any>) => [String(e.id), { name: String(e.name ?? ''), illustration_key: e.illustration_key ?? null }]));
+  const byPosition = (a: Record<string, any>, b: Record<string, any>) => Number(a.position ?? 0) - Number(b.position ?? 0);
+  const weeks: PlanWeek[] = [...((payload.microcycles ?? []) as Array<Record<string, any>>)].sort((a, b) => Number(a.week_number) - Number(b.week_number)).map((m) => ({
+    id: m.id, week_number: Number(m.week_number), label: String(m.label ?? `Semana ${m.week_number}`), is_deload: Boolean(m.is_deload), volume_multiplier: Number(m.volume_multiplier ?? 1), intensity_multiplier: Number(m.intensity_multiplier ?? 1), notes: m.notes ?? null,
+    days: [...((m.days ?? []) as Array<Record<string, any>>)].sort(byPosition).map((d) => ({
+      id: d.id, weekday: d.weekday == null ? null : Number(d.weekday), scheduled_date: (d.scheduled_date as string | null) ?? null, label: String(d.label ?? 'A'), title: String(d.title ?? 'Treino'), focus: d.focus ?? null, estimated_duration_min: d.estimated_duration_min == null ? null : Number(d.estimated_duration_min),
+      blocks: [...((d.blocks ?? []) as Array<Record<string, any>>)].sort(byPosition).map((b) => ({
+        id: b.id, block_type: String(b.block_type ?? 'main'), label: b.label ?? null, group_key: b.group_key ?? null, method_id: b.method_id ?? null, rounds: Number(b.rounds ?? 1), rest_sec: Number(b.rest_sec ?? 60),
+        exercises: [...((b.exercises ?? []) as Array<Record<string, any>>)].sort(byPosition).map((e) => {
+          const ex = exercises.get(String(e.exercise_id));
+          const eqId: string | null = (e.equipment_id as string | null) ?? (Array.isArray(ex?.equipment_ids) && ex.equipment_ids.length ? String(ex.equipment_ids[0]) : null);
+          const eqInfo = eqId ? equipments.get(eqId) ?? null : null;
+          return { id: e.id, exercise_id: e.exercise_id, name: String(ex?.name ?? 'Exercício'), illustration_key: ex?.illustration_key ?? null, primary_muscle: ex?.primary_muscle_name ?? null, primary_muscle_group_id: ex?.primary_muscle_group_id ?? null, equipment_id: eqId, equipment_name: eqInfo?.name ?? null, equipment_illustration_key: eqInfo?.illustration_key ?? null, sets: Number(e.sets ?? 3), reps_min: Number(e.reps_min ?? 8), reps_max: Number(e.reps_max ?? 12), load_mode: String(e.load_mode ?? 'kg'), load_kg: e.load_kg == null ? null : Number(e.load_kg), intensity_pct: e.intensity_pct == null ? null : Number(e.intensity_pct), rpe_target: e.rpe_target == null ? null : Number(e.rpe_target), rest_sec: Number(e.rest_sec ?? 90), tempo: e.tempo ?? null, duration_sec: e.duration_sec == null ? null : Number(e.duration_sec), notes: e.notes ?? null, substitution_allowed: e.substitution_allowed !== false };
+        }),
+      })),
+      cardio: [...((d.cardio ?? []) as Array<Record<string, any>>)].sort(byPosition).map((c) => ({ id: c.id, modality: String(c.modality), title: String(c.title), description: c.description ?? null, duration_min: c.duration_min == null ? null : Number(c.duration_min), distance_km: c.distance_km == null ? null : Number(c.distance_km), target_zone: c.target_zone ?? null })),
+    })),
+  }));
+  return {
+    assignment: {
+      id: assignment.id, program_id: assignment.program_id, program_version_id: assignment.program_version_id, pending_version_id: assignment.pending_version_id ?? null, pending_version_no: assignment.pending_version_no ?? null, update_policy: assignment.update_policy, start_date: assignment.start_date, end_date: assignment.end_date, activated_at: assignment.activated_at, notes: assignment.notes, created_by: assignment.created_by, program: assignment.program, version: assignment.version,
+    }, weeks, cachedAt: new Date().toISOString(),
+  };
+}
+
 async function fetchActiveTraining(userId: string): Promise<ActiveTraining | null> {
+  const { data, error } = await supabase.rpc('get_my_training');
+  if (!error) {
+    const payload = (data ?? {}) as Record<string, any>;
+    if (payload.locked || !payload.assignment) { await AsyncStorage.removeItem(cacheKey(userId)).catch(() => {}); return null; }
+    const result = mapRpcTraining(payload);
+    if (!result) { await AsyncStorage.removeItem(cacheKey(userId)).catch(() => {}); return null; }
+    await AsyncStorage.setItem(cacheKey(userId), JSON.stringify(result)).catch(() => {});
+    return result;
+  }
+  const missing = error.code === 'PGRST202' || error.code === '42883' || /get_my_training|does not exist|schema cache/i.test(error.message ?? '');
+  if (!missing) throw error;
+  return fetchActiveTrainingLegacy(userId);
+}
+
+async function fetchActiveTrainingLegacy(userId: string): Promise<ActiveTraining | null> {
   const { data: assignmentRow, error } = await supabase
       .from('training_assignments')
       .select('*, program:workout_programs!training_assignments_program_id_fkey(name, objective, description, level), version:workout_program_versions!training_assignments_program_version_id_fkey(version_no, duration_weeks, frequency_per_week, estimated_duration_min), pending_version:workout_program_versions!training_assignments_pending_version_id_fkey(version_no)')

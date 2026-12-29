@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle, type TextInputProps } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type StyleProp, type TextStyle, type ViewStyle, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, FONT_NAMES } from '@/providers';
@@ -10,12 +10,12 @@ export function useUi() {
   return { t, space, radius };
 }
 
-export function Screen({ children, scroll = true, padded = true, style, edges }: { children: React.ReactNode; scroll?: boolean; padded?: boolean; style?: StyleProp<ViewStyle>; edges?: Array<'top' | 'bottom' | 'left' | 'right'> }) {
+export function Screen({ children, scroll = true, padded = true, style, edges, scrollRef }: { children: React.ReactNode; scroll?: boolean; padded?: boolean; style?: StyleProp<ViewStyle>; edges?: Array<'top' | 'bottom' | 'left' | 'right'>; scrollRef?: React.RefObject<ScrollViewInstance | null> }) {
   const { t, space } = useTheme();
   const inner = <View style={[{ padding: padded ? space.lg : 0, gap: space.lg, paddingBottom: space['4xl'] + 24 }, style]}>{children}</View>;
   return (
     <SafeAreaView edges={edges ?? ['top']} style={{ flex: 1, backgroundColor: t.background }}>
-      {scroll ? <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{inner}</ScrollView> : inner}
+      {scroll ? <ScrollView ref={scrollRef} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{inner}</ScrollView> : inner}
     </SafeAreaView>
   );
 }
@@ -32,7 +32,7 @@ export function Avatar({ name, path, size = 46, radius }: { name?: string | null
 }
 
 export function Header({ title, subtitle, right, onBack }: { title: string; subtitle?: string; right?: React.ReactNode; onBack?: () => void }) {
-  const { t, space } = useTheme();
+  const { t, space, isDark, toggleDarkMode } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
       {onBack ? (
@@ -44,7 +44,7 @@ export function Header({ title, subtitle, right, onBack }: { title: string; subt
         <Text style={{ fontFamily: FONT_NAMES.displayExtra, fontSize: 25, color: t.textPrimary, letterSpacing: -0.6 }}>{title}</Text>
         {subtitle ? <Text style={{ fontFamily: FONT_NAMES.regular, fontSize: 13.5, color: t.textSecondary, marginTop: 2 }}>{subtitle}</Text> : null}
       </View>
-      {right}
+      {right ?? <IconButton icon={isDark ? 'sunny-outline' : 'moon-outline'} label={isDark ? 'Desativar modo noturno' : 'Ativar modo noturno'} onPress={() => void toggleDarkMode()} />}
     </View>
   );
 }
@@ -83,6 +83,15 @@ export function IconButton({ icon, onPress, label, badge, tone }: { icon: keyof 
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={6} style={({ pressed }) => [{ width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: tone === 'primary' ? t.primaryContainer : t.surfaceVariant, borderWidth: 1, borderColor: t.border }, pressed && { opacity: 0.75 }]}>
       <Ionicons name={icon} size={20} color={tone === 'primary' ? t.onPrimaryContainer : t.textPrimary} />
       {badge && badge > 0 ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: t.error, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: t.onError, fontSize: 10, fontFamily: FONT_NAMES.bold }}>{badge > 9 ? '9+' : badge}</Text></View> : null}
+    </Pressable>
+  );
+}
+
+export function Toggle({ value, onChange, label }: { value: boolean; onChange: (value: boolean) => void; label: string }) {
+  const { t } = useTheme();
+  return (
+    <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value }} hitSlop={8} style={{ width: 50, height: 30, borderRadius: 15, padding: 3, backgroundColor: value ? t.primary : t.border, justifyContent: 'center', alignItems: value ? 'flex-end' : 'flex-start' }}>
+      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: value ? t.onPrimary : t.surfaceElevated }} />
     </Pressable>
   );
 }

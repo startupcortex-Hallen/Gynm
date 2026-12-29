@@ -1,4 +1,4 @@
-# Implantação em produção — VETOR
+# Implantação em produção — LIMOVE
 
 ## Variáveis obrigatórias do painel (Next.js)
 
@@ -8,9 +8,17 @@ Configure no provedor (Vercel, Docker, EasyPanel, VPS etc.) — nunca em arquivo
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | navegador + servidor | URL pública do projeto Supabase |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | navegador + servidor | chave publishable; segura para o cliente |
-| `SUPABASE_SERVICE_ROLE_KEY` | **somente servidor** | obrigatória para `/api/admin/create-user`, `/api/admin/set-account-status` e para o health check; nunca usar prefixo `NEXT_PUBLIC_` |
+| `SUPABASE_SERVICE_ROLE_KEY` | **somente servidor** | obrigatória para `/api/admin/*`, `/api/subscriptions/*`, webhook InfinitePay e health check; nunca usar prefixo `NEXT_PUBLIC_` |
+| `INFINITEPAY_HANDLE` | **somente servidor** | InfiniteTag sem `$`. Sem ela o checkout responde 503 (integração não configurada) |
+| `INFINITEPAY_API_KEY` | **somente servidor** | opcional (começa com `inchk_`); necessária para `single_payment`/`valid_until` nas `options` do link |
+| `INFINITEPAY_WEBHOOK_URL` | **somente servidor** | URL HTTPS pública do webhook; padrão `<APP_URL>/api/webhooks/infinitepay` |
+| `APP_URL` | **somente servidor** | URL pública do painel (retorno padrão e composição do webhook) |
 
-As rotas server-side usam `SUPABASE_SERVICE_ROLE_KEY` apenas em `app/api/admin/*/route.ts`. O código não faz `import` dessas rotas em componentes cliente; o Next só inclui no bundle do navegador variáveis `NEXT_PUBLIC_*`.
+No app (`apps/mobile`), configure `EXPO_PUBLIC_API_URL` com a URL pública do painel para o checkout/verificação de assinaturas.
+
+As rotas server-side usam `SUPABASE_SERVICE_ROLE_KEY` em `app/api/admin/*`, `app/api/subscriptions/*` e `app/api/webhooks/infinitepay`. O código não faz `import` dessas rotas em componentes cliente; o Next só inclui no bundle do navegador variáveis `NEXT_PUBLIC_*`. A API Key da InfinitePay nunca é enviada ao navegador nem ao aplicativo.
+
+**InfinitePay — particularidades oficiais:** o Checkout Integrado não tem sandbox (teste com valor mínimo real e estorne depois), não tem assinatura de webhook (sempre reconfirme em `/payment_check`) e **não possui cobrança recorrente** (renovações são novas cobranças avulsas). Configure `webhook_url` no checkout (a rota já envia) e garanta que o domínio seja HTTPS público e estável.
 
 ### Vercel
 
@@ -34,7 +42,7 @@ EXPOSE 3001
 CMD ["npm", "run", "start", "-w", "@vetor/admin"]
 ```
 
-Passe `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SERVICE_ROLE_KEY` como variáveis de ambiente do container. O `next start` lê essas variáveis em runtime; não é necessário reconstruir a imagem ao trocar a chave de serviço.
+Passe `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `INFINITEPAY_HANDLE`, `INFINITEPAY_API_KEY`, `INFINITEPAY_WEBHOOK_URL` e `APP_URL` como variáveis de ambiente do container. O `next start` lê essas variáveis em runtime; não é necessário reconstruir a imagem ao trocar a chave de serviço. Ao publicar o app web no GitHub Pages, configure a variável de repositório `LIMOVE_API_URL` com a URL pública deste painel para habilitar o checkout no PWA.
 
 ### Validação local antes do deploy
 
@@ -56,10 +64,9 @@ Variáveis no `apps/mobile/.env` ou em `eas.json` → `build.*.env`:
 
 - `EXPO_PUBLIC_SUPABASE_URL`
 - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-- `EXPO_PUBLIC_ANATOMY_URL` (opcional; URL pública do `apps/anatomy-viewer`)
 
 Perfis sugeridos em `eas.json` (`development`, `preview`, `production`). O build local de release Android é feito com `npx expo prebuild --platform android` e `gradlew assembleRelease` (ver `docs/TESTING.md`).
 
-## Visualizador 3D
 
-`apps/anatomy-viewer` é estático (`npm run build -w @vetor/anatomy-viewer` → `dist/`). Publique em qualquer hospedagem estática (Vercel, Netlify, Cloudflare Pages, Storage público) e informe a URL em `EXPO_PUBLIC_ANATOMY_URL`. Os modelos GLB são carregados do pacote `open-anatomy-3d` via CDN; para uso totalmente autocontido, hospede os GLB e passe `modelUrls` no visualizador.
+
+> **Mapa 3D removido (29/12/2026):** não há mais `apps/anatomy-viewer`, `EXPO_PUBLIC_ANATOMY_URL` nem publicação em `/Gynm/anatomia/`. O mapa muscular 2D está embutido no app do aluno (/anatomia).

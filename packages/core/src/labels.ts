@@ -68,8 +68,9 @@ export const GOAL_LABELS: Record<string, string> = {
 
 export const ROLE_LABELS: Record<string, string> = {
   owner: 'Proprietária',
-  coach: 'Treinador',
+  coach: 'Personal trainer',
   student: 'Aluno',
+  nutritionist: 'Nutricionista',
 };
 
 export const PERMISSION_LABELS: Record<string, string> = {

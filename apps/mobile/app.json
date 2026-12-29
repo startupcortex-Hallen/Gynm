@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "VETOR",
+    "name": "LIMOVE",
     "slug": "vetor-treinos",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "scheme": "vetor",
     "userInterfaceStyle": "automatic",
@@ -34,7 +34,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "O VETOR acessa suas fotos apenas para você enviar imagens privadas de evolução e publicações na comunidade."
+          "photosPermission": "O LIMOVE acessa suas fotos apenas para você enviar imagens privadas de evolução e publicações na comunidade."
         }
       ],
       "expo-font",

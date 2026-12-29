@@ -6,6 +6,9 @@ export * from './program';
 export * from './format';
 export * from './schedule';
 export * from './equipment-kit';
+export * from './nutrition';
+export * from './subscriptions';
+export * from './evolution';
 
 export const CARDIO_MODALITIES = [
   { value: 'treadmill', label: 'Esteira', met: 7.0 },

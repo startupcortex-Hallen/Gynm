@@ -4,12 +4,14 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth, useTheme, FONT_NAMES } from '@/providers';
 import { AlertBanner, Badge, Button, Card, EmptyState, Header, Input, Screen } from '@/components/ui';
-import { formatDateTime, initials } from '@vetor/core';
+import { canUseFeature, formatDateTime, initials } from '@vetor/core';
 import { supabase } from '@/lib/supabase';
+import { useEntitlements } from '@/lib/use-entitlements';
 
 interface Post { id: string; content: string; visibility: string; moderation_status: string; created_at: string; author_id: string; author?: { full_name: string } | null; likes?: Array<{ user_id: string }>; comments?: Array<{ id: string }>; achievement_id?: string | null; }
 export default function CommunityScreen() {
   const { user, profile } = useAuth(); const { tokens: t, radius } = useTheme(); const router = useRouter();
+  const { entitlements, loading: entitlementsLoading } = useEntitlements();
   const [posts, setPosts] = useState<Post[]>([]); const [enabled, setEnabled] = useState(true); const [content, setContent] = useState(''); const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null); const [loading, setLoading] = useState(true);
   const load = useCallback(async () => {
     const [pRes, sRes] = await Promise.all([supabase.from('posts').select('id, content, visibility, moderation_status, created_at, author_id, achievement_id, author:profiles!posts_author_id_fkey(full_name), likes:post_likes(user_id), comments:post_comments(id)').order('created_at', { ascending: false }).limit(60), supabase.from('app_settings').select('value').eq('key', 'community_enabled').maybeSingle()]);
@@ -20,6 +22,15 @@ export default function CommunityScreen() {
   const toggleLike = async (post: Post) => { if (!user) return; const liked = (post.likes ?? []).some((l) => l.user_id === user.id); if (liked) await supabase.from('post_likes').delete().eq('post_id', post.id).eq('user_id', user.id); else await supabase.from('post_likes').insert({ post_id: post.id, user_id: user.id }); await load(); };
   const report = (post: Post) => Alert.alert('Denunciar publicação', 'Escolha o motivo:', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Conteúdo inadequado', onPress: async () => { if (!user) return; await supabase.from('reports').insert({ reporter_id: user.id, target_type: 'post', target_id: post.id, reason: 'Conteúdo inadequado' }); Alert.alert('Denúncia enviada', 'Nossa equipe irá analisar.'); } }, { text: 'Spam ou assédio', onPress: async () => { if (!user) return; await supabase.from('reports').insert({ reporter_id: user.id, target_type: 'post', target_id: post.id, reason: 'Spam ou assédio' }); Alert.alert('Denúncia enviada', 'Nossa equipe irá analisar.'); } }]);
   const block = (post: Post) => Alert.alert('Bloquear usuário', 'As publicações desta pessoa não aparecerão mais para você.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Bloquear', style: 'destructive', onPress: async () => { if (!user || post.author_id === user.id) return; await supabase.from('blocked_users').upsert({ blocker_id: user.id, blocked_id: post.author_id }); await load(); } }]);
+  const locked = !entitlementsLoading && Boolean(entitlements) && !canUseFeature(entitlements, 'community');
+  if (locked) {
+    return (
+      <Screen>
+        <Header title="Comunidade" subtitle="Compartilhe conquistas e mantenha a motivação" onBack={() => router.back()} right={<View />} />
+        <Card><EmptyState icon="lock-closed-outline" title="Comunidade disponível em planos" description="O feed, curtidas e comentários estão disponíveis em um plano que inclui a Comunidade." action={<Button title="Ver planos" icon="card-outline" onPress={() => router.push('/assinatura')} />} /></Card>
+      </Screen>
+    );
+  }
   return (
     <Screen>
       <Header title="Comunidade" subtitle="Compartilhe conquistas e mantenha a motivação" onBack={() => router.back()} right={<View />} />

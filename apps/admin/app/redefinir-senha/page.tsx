@@ -2,14 +2,14 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Dumbbell, Eye, EyeOff, LockKeyhole, Palette } from 'lucide-react';
+import { CheckCircle2, Dumbbell, Eye, EyeOff, LockKeyhole, Moon, Palette, Sun } from 'lucide-react';
 import { Button, Field, Input, Notice } from '@/components/ui';
 import { useTheme } from '@/components/providers';
 import { supabase } from '@/lib/supabase';
 
 export default function ResetPasswordPage() {
   const router = useRouter();
-  const { openCustomizer } = useTheme();
+  const { openCustomizer, isDark, setMode } = useTheme();
   const [ready, setReady] = useState(false);
   const [hasSession, setHasSession] = useState(false);
   const [password, setPassword] = useState('');
@@ -52,7 +52,7 @@ export default function ResetPasswordPage() {
     <div className="auth-form-side" style={{ minHeight: '100vh' }}>
       <div className="auth-form-wrap">
         <div className="row" style={{ justifyContent: 'center', marginBottom: 18 }}>
-          <div className="brand" style={{ padding: 0 }}><span className="brand-mark"><Dumbbell size={22} /></span><span><span className="brand-name">VETOR</span><span className="brand-sub">Redefinir senha</span></span></div>
+          <div className="brand" style={{ padding: 0 }}><span className="brand-mark"><Dumbbell size={22} /></span><span><span className="brand-name">LIMOVE</span><span className="brand-sub">Redefinir senha</span></span></div>
         </div>
         <div className="auth-card stack">
           {done ? (
@@ -93,7 +93,8 @@ export default function ResetPasswordPage() {
             </>
           )}
         </div>
-        <div className="row" style={{ justifyContent: 'center', marginTop: 14 }}>
+        <div className="row" style={{ justifyContent: 'center', marginTop: 14, gap: 8 }}>
+          <Button variant="ghost" size="sm" icon={isDark ? Sun : Moon} onClick={() => void setMode(isDark ? 'light' : 'dark')}>{isDark ? 'Modo claro' : 'Modo noturno'}</Button>
           <Button variant="ghost" size="sm" icon={Palette} onClick={openCustomizer}>Aparência</Button>
         </div>
       </div>

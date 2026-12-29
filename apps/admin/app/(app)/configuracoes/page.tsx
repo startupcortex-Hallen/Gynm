@@ -9,22 +9,22 @@ import { THEME_PRESENTATION } from '@vetor/design-tokens';
 import { supabase } from '@/lib/supabase';
 
 export default function SettingsPage() {
-  const { profile, roles, isOwner, user } = useAuth(); const { openCustomizer, preference, active, apply } = useTheme(); const { toast } = useToast();
-  const [appName, setAppName] = useState('VETOR'); const [guidelines, setGuidelines] = useState(''); const [community, setCommunity] = useState(true); const [busy, setBusy] = useState(false); const [loading, setLoading] = useState(true);
+  const { profile, roles, isOwner, isNutritionist, user } = useAuth(); const { openCustomizer, preference, active, apply, isDark, setMode } = useTheme(); const { toast } = useToast();
+  const [appName, setAppName] = useState('LIMOVE'); const [guidelines, setGuidelines] = useState(''); const [community, setCommunity] = useState(true); const [busy, setBusy] = useState(false); const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase.from('app_settings').select('key, value');
     if (error) toast(formatSupabaseError(error), 'error');
     const rows = (data ?? []) as Array<{ key: string; value: unknown }>;
-    setAppName(String(rows.find((r) => r.key === 'app_name')?.value ?? 'VETOR')); setCommunity(Boolean(rows.find((r) => r.key === 'community_enabled')?.value)); setGuidelines(String(rows.find((r) => r.key === 'community_guidelines')?.value ?? '')); setLoading(false);
+    setAppName(String(rows.find((r) => r.key === 'app_name')?.value ?? 'LIMOVE')); setCommunity(Boolean(rows.find((r) => r.key === 'community_enabled')?.value)); setGuidelines(String(rows.find((r) => r.key === 'community_guidelines')?.value ?? '')); setLoading(false);
   }, [toast]);
   useEffect(() => { void load(); }, [load]);
 
   const save = async () => {
     setBusy(true);
     try {
-      const { error } = await supabase.from('app_settings').upsert([{ key: 'app_name', value: appName.trim() || 'VETOR', updated_by: user?.id ?? null }, { key: 'community_enabled', value: community, updated_by: user?.id ?? null }, { key: 'community_guidelines', value: guidelines, updated_by: user?.id ?? null }], { onConflict: 'key' });
+      const { error } = await supabase.from('app_settings').upsert([{ key: 'app_name', value: appName.trim() || 'LIMOVE', updated_by: user?.id ?? null }, { key: 'community_enabled', value: community, updated_by: user?.id ?? null }, { key: 'community_guidelines', value: guidelines, updated_by: user?.id ?? null }], { onConflict: 'key' });
       if (error) throw error; toast('Configurações gerais salvas.', 'success');
     } catch (e) { toast(formatSupabaseError(e), 'error'); } finally { setBusy(false); }
   };
@@ -38,13 +38,14 @@ export default function SettingsPage() {
         <div className="stack">
           <section className="card stack">
             <div className="row-between"><div className="row"><Palette size={19} color="var(--color-primary)" /><div><h2 className="card-title">Aparência</h2><p className="small muted">Preferência individual salva em user_settings e sincronizada entre dispositivos.</p></div></div><Badge tone="primary">{THEME_PRESENTATION.find((t) => t.id === active.themeId)?.name} · {active.appearance === 'system' ? 'automático' : active.appearance === 'dark' ? 'escuro' : 'claro'}</Badge></div>
+            <Toggle checked={isDark} onChange={(value) => void setMode(value ? 'dark' : 'light')} label="Modo noturno" description="Ativa o tema escuro em todas as telas do painel. Desative para usar o modo claro." />
             <div className="row">{THEME_PRESENTATION.map((t) => <Button key={t.id} variant={preference.themeId === t.id ? 'primary' : 'secondary'} size="sm" onClick={() => void quickTheme(t.id)}>{t.name}</Button>)}</div>
             <div className="row"><Button icon={Palette} onClick={openCustomizer}>Personalizar tema e modo</Button><Link href="/aparencia" className="btn btn-ghost">Abrir estúdio de aparência</Link></div>
           </section>
 
           {isOwner ? (
             <section className="card stack">
-              <div><h2 className="card-title">Configurações do aplicativo</h2><p className="small muted">Visíveis apenas para a proprietária. Não há planos, assinaturas, cobranças ou limites comerciais.</p></div>
+              <div><h2 className="card-title">Configurações do aplicativo</h2><p className="small muted">Visíveis apenas para a proprietária. A cobrança obrigatória, a integração InfinitePay e a auditoria ficam em Sistema → Administração.</p></div>
               {loading ? <div className="skeleton" style={{ height: 130 }} /> : (
                 <>
                   <Field label="Nome do aplicativo"><Input value={appName} onChange={(e) => setAppName(e.target.value)} /></Field>
@@ -61,9 +62,9 @@ export default function SettingsPage() {
           <section className="card stack">
             <div className="row"><UserCog size={18} color="var(--color-primary)" /><h2 className="card-title">Sua conta</h2></div>
             <div><div className="strong">{profile?.full_name}</div><div className="small secondary">{profile?.email ?? user?.email}</div></div>
-            <div className="builder-meta-row"><span className="secondary">Papéis</span><span className="row" style={{ gap: 4 }}>{roles.map((r) => <Badge key={r} tone="primary">{r === 'owner' ? 'Proprietária' : r === 'coach' ? 'Treinador' : 'Aluno'}</Badge>)}</span></div>
-            <div className="builder-meta-row"><span className="secondary">Acesso</span><strong>{isOwner ? 'Administrativo total' : 'Conforme permissões e vínculos'}</strong></div>
-            <p className="small muted">Este é um aplicativo particular de gestão de treinos. O acesso é definido exclusivamente por papéis (owner, coach, student), permissões delegadas e vínculos com alunos.</p>
+            <div className="builder-meta-row"><span className="secondary">Papéis</span><span className="row" style={{ gap: 4 }}>{roles.map((r) => <Badge key={r} tone="primary">{r === 'owner' ? 'Proprietária' : r === 'coach' ? 'Personal trainer' : r === 'nutritionist' ? 'Nutricionista' : 'Aluno'}</Badge>)}</span></div>
+            <div className="builder-meta-row"><span className="secondary">Acesso</span><strong>{isOwner ? 'Administrativo total' : isNutritionist ? 'Nutrição conforme vínculos e verificação' : 'Conforme permissões e vínculos'}</strong></div>
+            <p className="small muted">O acesso é definido por papéis (owner, coach, nutritionist, student), permissões delegadas, verificação profissional e vínculos com alunos. O personal trainer não recebe acesso às dietas.</p>
           </section>
           <section className="card stack">
             <div className="row"><ShieldCheck size={18} color="var(--color-primary)" /><h2 className="card-title">Segurança e privacidade</h2></div>

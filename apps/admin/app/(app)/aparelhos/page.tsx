@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, Archive, Boxes, Clock, Copy, Edit3, ImagePlus, LayoutGrid, Plus, RotateCcw, Search, Trash2, Upload, X } from 'lucide-react';

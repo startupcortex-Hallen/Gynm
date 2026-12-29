@@ -1,7 +1,11 @@
-# VETOR / GYMNAMIC — Inventário completo de telas e recursos
+# LIMOVE — Inventário completo de telas e recursos
 
-> Documento de visão geral de **tudo o que existe no aplicativo e no painel**, tela por tela, por perfil (aluno, personal trainer e proprietária) e por plataforma (Android, web/PWA e painel web).
+> Documento de visão geral de **tudo o que existe no aplicativo e no painel**, tela por tela, por perfil (aluno, personal trainer, nutricionista e proprietária) e por plataforma (Android, web/PWA e painel web).
 > Complementa `docs/PROJETO.md` (fluxos e arquitetura) e `docs/TESTING.md` (testes e evidências).
+>
+> **Atualização 29/12/2026 (evolução completa):** o mapa 3D foi removido (rota `/anatomia3d`, botão "Ver em 3D", `apps/anatomy-viewer` e `react-native-webview`); o mapa muscular 2D permanece. A aba **Evolução** e a aba Evolução do aluno no painel viraram o módulo **Avaliação e Evolução** (histórico com data/hora/profissional, composição, gráficos, fases Bulking/Cutting, metas e fotos privadas comparáveis — migration `0020`). O modo noturno foi corrigido nos cards de gradiente do app e do painel.
+>
+> **Atualização LIMOVE anterior (29/12/2026):** o inventário abaixo descreve a base de treinos preservada. As abas do aluno agora são **Início, Meu Treino, Nutrição, Evolução e Perfil** (a biblioteca de exercícios virou a rota `/exercicios`, acessível por Meu Treino, Início e Perfil). Foram adicionadas: tela **Nutrição** (dieta atual, resumo nutricional, refeições com fotos, orientações, marcar como realizada, histórico), tela **Assinatura** (status, recursos, planos, checkout InfinitePay, verificação e histórico de pagamentos), painel **Nutricionistas**, seção **Nutrição** (alunos vinculados, planos alimentares + construtor com prévia/publicação/versões/duplicação, biblioteca de alimentos, modelos de refeições, acompanhamento), seção **Assinaturas** (planos, assinantes, pagamentos, inadimplência) e **Administração** (cobrança obrigatória, saúde, InfinitePay, auditoria).
 
 ---
 
@@ -11,7 +15,6 @@
 |---|---|---|---|
 | **App do aluno** (`apps/mobile`) | Somente papel `student` | Expo SDK 58 / React Native 0.88 / expo-router | APK Android (release de teste), navegador (web/PWA no GitHub Pages) |
 | **Painel de gestão** (`apps/admin`) | **Proprietária** (`owner`) e **Personal Trainer** (`coach`) | Next.js 16 + React 19 + Supabase (RLS + rotas server-side) | Navegador desktop ou celular; deploy em Vercel/Docker (não é publicado no GitHub Pages) |
-| **Visualizador anatômico 3D** (`apps/anatomy-viewer`) | Embutido no app do aluno (botão “Ver em 3D”) | Vite + React + Three.js + `open-anatomy-3d` | GitHub Pages (`/Gynm/anatomia/`), local no emulador ou HTTPS público |
 | **Portal web (GitHub Pages)** | Todos | HTML estático + app web | `https://startupcortex-hallen.github.io/Gynm/` |
 
 Regra de ouro: **admin e personal não têm “Meu Treino”**. Eles montam, atribuem e acompanham treinos pelo painel web. No app mobile, contas `owner`/`coach` caem na tela “Use o painel de gestão” e não veem abas (nem por deep link).
@@ -24,11 +27,9 @@ Regra de ouro: **admin e personal não têm “Meu Treino”**. Eles montam, atr
 |---|---|
 | Portal / site | https://startupcortex-hallen.github.io/Gynm/ |
 | App do aluno (web/PWA) | https://startupcortex-hallen.github.io/Gynm/app/ |
-| Anatomia 3D | https://startupcortex-hallen.github.io/Gynm/anatomia/ |
 | Repositório | https://github.com/startupcortex-Hallen/Gynm |
 | Painel admin (local) | http://localhost:3001 |
 | App do aluno (dev) | `npm run dev:mobile` → tecla `w` (web) ou Expo Go |
-| Viewer 3D (local) | http://localhost:5174 |
 
 ---
 
@@ -49,8 +50,7 @@ Regra de ouro: **admin e personal não têm “Meu Treino”**. Eles montam, atr
 | `/(tabs)/perfil` | `app/(tabs)/perfil.tsx` | **Perfil** (aba 5) |
 | `/sessao/[id]` | `app/sessao/[id].tsx` | Sessão de treino ao vivo |
 | `/exercicio/[id]` | `app/exercicio/[id].tsx` | Detalhe do exercício |
-| `/anatomia` | `app/anatomia.tsx` | Mapa anatômico 2D |
-| `/anatomia3d` | `app/anatomia3d.tsx` | Anatomia 3D (WebView no Android / iframe na web) |
+| `/anatomia` | `app/anatomia.tsx` | Mapa anatômico 2D (sem 3D) |
 | `/resgatar` | `app/resgatar.tsx` | Resgate de código de treino |
 | `/perfil-editar` | `app/perfil-editar.tsx` | Editar nome, foto e contato |
 | `/aparencia` | `app/aparencia.tsx` | Temas, claro/escuro, acessibilidade |
@@ -81,7 +81,7 @@ Regra de ouro: **admin e personal não têm “Meu Treino”**. Eles montam, atr
 - Aluno pronto → redireciona para `/(tabs)/inicio`.
 
 #### `/login` — Login
-- Marca VETOR, selo “APLICATIVO DO ALUNO”, título e texto de apresentação.
+- Marca LIMOVE, selo “APLICATIVO DO ALUNO”, título e texto de apresentação.
 - Campos: **E-mail**, **Senha** (mostrar/ocultar), validação de formato.
 - Ações: **Entrar**, **Esqueci minha senha** (envia e-mail de redefinição), botão **Aparência**, link **Criar conta**.
 - Redireciona por papel: aluno → abas (ou onboarding); owner/coach → `/` (tela de orientação).
@@ -146,28 +146,25 @@ Regra de ouro: **admin e personal não têm “Meu Treino”**. Eles montam, atr
 - Ilustração, nome, nome original, selos (nível, padrão, mecânica etc.), descrição.
 - Músculos principais e secundários, aparelho/equipamento (ícone 3D), mídias demonstrativas quando cadastradas.
 - Seções: passo a passo numerado, execução, erros comuns, respiração, cuidados, dicas, fonte/licença.
-- Botão **“Ver músculos no corpo 2D / 3D”** → abre `/anatomia?exercise=<id>` já com o músculo principal selecionado.
+- Botão **“Ver músculos no mapa 2D”** → abre `/anatomia?exercise=<id>` já com o músculo principal selecionado.
 
-#### `/(tabs)/evolucao` — Evolução
-- Cabeçalho + botão **+** (abre o formulário de avaliação corporal).
-- Indicadores: treinos concluídos, recordes atuais, minutos de cardio.
-- **Nova avaliação corporal**: data, peso, gordura %, cintura, abdômen, quadril, braço direito, coxa direita, observações → **Salvar medidas** (validações + aviso sobre IMC).
-- **Registrar cardio** (ou botão “+ Cardio”): modalidade (esteira, bike, caminhada, HIIT…), duração, distância, FC média, zona/intensidade, observações → **Salvar cardio**.
-- **Peso corporal** (gráfico/lista), **Recordes pessoais** (maior carga, 1RM estimado, maior volume em série), **Medidas corporais**, **Cardio recente**.
-- **Fotos de evolução**: adicionar da galeria (upload para bucket privado), miniaturas via link assinado, excluir com confirmação.
+#### `/(tabs)/evolucao` — Minha Evolução
+- Cabeçalho **Minha Evolução** + botão **Avaliação** (abre o formulário no topo e rola a tela até ele).
+- **Resumo atual**: peso atual, variação vs. avaliação anterior, data/hora e origem da última avaliação (aluno ou profissional), IMC calculado (rótulo de indicador), fase ativa, objetivo e botões **Registrar medidas** (abre o formulário) e **Registrar cardio** (abre o formulário de cardio inline na seção de cardio).
+- **Nova avaliação corporal** (registro do aluno, salvo como novo registro com data/hora): abas *Dados gerais* (data, peso, altura, IMC ao vivo, objetivo, observações), *Medidas* (braço D/E, antebraço D/E, peitoral, cintura, abdômen, quadril, coxa D/E, panturrilha D/E, pescoço, ombros e medidas adicionais ilimitadas) e *Composição* (gordura %, massa gorda, massa magra, massa muscular, água corporal, método, equipamento, observações técnicas).
+- **Gráficos de evolução**: métricas Peso, Cintura, Abdômen, Peitoral, Braços, Coxas, Panturrilhas, Gordura e Massa muscular; filtros 30 dias / 90 dias / 6 meses / 12 meses / Tudo. Usa somente dados reais; sem dados suficientes mostra estado vazio; datas sem medição não viram zero.
+- **Linha do tempo**: cada avaliação com data/hora, origem (profissional responsável ou informado pelo aluno), peso, variação vs. anterior, medidas, composição, fase vigente, quantidade de fotos, observações e expansão **Ver todos os dados**.
+- **Fases de treinamento**: histórico de Bulking, Cutting, Manutenção, Recomposição, Condicionamento ou personalizadas, com período, status, pesos inicial/referência/meta, variação de peso, nº de avaliações no período, objetivos e observações.
+- **Metas**: valor inicial/meta/atual, prazo, status, barra de progresso e histórico de atualizações.
+- **Fotos de evolução**: pose (Frontal, Lateral, Posterior, Extra), data e vínculo opcional a uma avaliação; bucket privado com links assinados; seleção de duas fotos da mesma pose para comparação lado a lado; exclusão com confirmação.
+- **Cardio recente** (formulário inline), **Recordes pessoais** e estatísticas (treinos, recordes, minutos de cardio).
 
 #### `/anatomia` — Mapa anatômico 2D
-- Cabeçalho + voltar; alternador **Frente / Costas / Lateral**; botão **Ver em 3D**; seletor de lado **Ambos / Esquerdo / Direito**.
+- Cabeçalho + voltar; alternador **Frente / Costas / Lateral**; seletor de lado **Ambos / Esquerdo / Direito**.
 - Mapa SVG com silhueta e músculos individuais clicáveis (frente inverte o lado anatômico: lado esquerdo da tela = lado direito do corpo), destaque apenas do músculo selecionado.
 - Lista lateral de músculos da vista; chips do músculo selecionado (nome, lado, região).
 - Lista **Exercícios para <músculo>** (primário/secundário) → abre o detalhe do exercício.
-- Estado “Escolha um músculo”.
-
-#### `/anatomia3d` — Anatomia 3D
-- Cabeçalho + **Mapa 2D**; banner de grupo em destaque e estrutura selecionada (atualizado ao tocar no modelo).
-- Palco do viewer: no **Android** via WebView; na **web** via iframe. Estados de abrindo/carregando, erro com **Tentar novamente** e **Abrir mapa 2D**, badge **Modelo carregado / Carregando modelo**.
-- Botões **Recarregar** / **Mapa 2D** e dica de gestos (arrastar para girar, −/+ zoom, tocar para identificar).
-- Dentro do viewer: corpo centralizado, rotação 360°, zoom, reset, camadas (Músculos, Esqueleto, Articulações, Pele, Órgãos, Vasos, Nervos), seletor Masculino/Feminino, destaque do grupo muscular e da estrutura tocada.
+- Estado "Escolha um músculo". **O botão/tela 3D foi removido em 29/12/2026.**
 
 #### `/resgatar` — Resgatar treino
 - Formulário: **Seu nome completo**, **Seu número (WhatsApp) com DDD**, **Código de acesso** (`XXXX-XXXX-XXXX`, máscara automática).
@@ -175,7 +172,7 @@ Regra de ouro: **admin e personal não têm “Meu Treino”**. Eles montam, atr
 - Sucesso: baixa o planejamento completo (datas, exercícios, aparelhos, cargas) para uso offline e leva ao Meu Treino.
 
 #### `/(tabs)/perfil` — Perfil
-- Avatar com botão de câmera, nome, e-mail, telefone, cidade, selo “Aluno VETOR”, botão **Editar nome e foto**.
+- Avatar com botão de câmera, nome, e-mail, telefone, cidade, selo “Aluno LIMOVE”, botão **Editar nome e foto**.
 - Card **Seu perfil de treino** (objetivo, experiência, dias/semana, duração, equipamento, restrições) com atalho **Editar** (anamnese).
 - Atalhos: **Aparência, Editar anamnese, Biblioteca de exercícios, Mapa anatômico, Comunidade, Desafios, Notificações**.
 - Card de privacidade/dados, botão **Sair da conta**, versão do app.
@@ -185,7 +182,7 @@ Regra de ouro: **admin e personal não têm “Meu Treino”**. Eles montam, atr
 - Campos: nome completo, como quer ser chamado(a), número/WhatsApp, cidade → **Salvar perfil**.
 
 #### `/aparencia` — Aparência
-- 5 temas (VETOR Original, Ocean Blue, Royal Purple, Sunset Orange, Ruby Red) com miniaturas reais.
+- 5 temas (LIMOVE Original, Ocean Blue, Royal Purple, Sunset Orange, Ruby Red) com miniaturas reais.
 - Modo claro / escuro / automático, alto contraste, redução de movimento.
 - Pré-visualização instantânea; **Aplicar tema**, **Descartar prévia**, **Restaurar padrão**.
 - Na web, também sincroniza a cor da barra do navegador (`theme-color`) e o fundo ao redor do app.
@@ -280,7 +277,7 @@ Regra de ouro: **admin e personal não têm “Meu Treino”**. Eles montam, atr
   - **Programação e calendário**: calendário mensal do treino atual (navegação, hoje, concluído/pendente/programado), dia selecionado com exercícios, card **Exercícios atribuídos** com dias, datas, séries × reps, descanso; resumo de concluídos/pendentes/pausado.
   - **Treinos**: lista de atribuições (versão, frequência, duração, política de atualização, datas, notas, status) com **Pausar / Retomar / Encerrar / Revogar acesso** e modal **Atribuir treino** (programa publicado, versão, datas, política, observações, **prévia da 1ª semana**).
   - **Histórico**: tabela de sessões de musculação (data, treino, duração, status) e de cardio (data, modalidade, duração, calorias).
-  - **Evolução**: recordes pessoais atuais e medidas corporais.
+  - **Avaliação e Evolução**: resumo atual (peso, variação, IMC, fase ativa), gráficos com filtro de métrica/período, histórico completo de avaliações (criar/editar com preservação da versão anterior em `edit_history`, medidas, composição, observações), fases de treinamento (criar/editar/excluir), metas individuais + registro de progresso, fotografias privadas com upload por arquivo, visualização assinada, vínculo à avaliação e comparação lado a lado.
 
 #### `/treinadores` — Treinadores (somente owner)
 - Tabela: treinador (avatar/nome/e-mail/telefone), status, alunos vinculados, permissões ativas, criado em, ações.
@@ -373,15 +370,10 @@ Regra de ouro: **admin e personal não têm “Meu Treino”**. Eles montam, atr
 
 ---
 
-## 5. VISUALIZADOR 3D (`apps/anatomy-viewer`)
+## 5. MAPA MUSCULAR 2D
 
-- Viewer em página própria (`/Gynm/anatomia/`), aberto pelo app via WebView (Android) ou iframe (web) com `?embedded=1&slug=...&side=...&name=...`.
-- Modelos **GLB locais** (masculino e feminino do Open Anatomy 3D, com atribuição CC BY 4.0 exibida).
-- Recursos: rotação 360°, zoom (−/+), reset de câmera, camadas (Músculos, Esqueleto, Articulações, Pele, Órgãos, Vasos, Nervos), corpo Masculino/Feminino, hover/seleção de estrutura com identificação em português, destaque do grupo muscular selecionado no app e da estrutura tocada.
-- Mensagens para o app: `ready`, `error`, `select` (atualiza o banner de estrutura selecionada).
-- Palco responsivo: corpo centralizado, palco ocupando a maior parte da tela no celular, sem overflow.
-
----
+- O mapa muscular 2D fica dentro do app do aluno em `/anatomia` (SVG com músculos clicáveis, vistas frente/costas/lateral, lado anatômico correto e lista de exercícios por músculo).
+- O visualizador 3D (`apps/anatomy-viewer`), a tela `/anatomia3d`, o botão "Ver em 3D" e a dependência `react-native-webview` foram **removidos em 29/12/2026**. Os ícones 3D de aparelhos (`equipment-3d`) não fazem parte do mapa e foram preservados.
 
 ## 6. MATRIZ DE ACESSO POR PAPEL
 
@@ -401,7 +393,7 @@ Regra de ouro: **admin e personal não têm “Meu Treino”**. Eles montam, atr
 | Conteúdos | CRUD | Com `can_manage_content` | Lê conteúdos ativos |
 | Desafios e conquistas | CRUD | Desafios com `can_manage_challenges`; conquistas só owner | Participa / cria desafio entre amigos |
 | Evolução do aluno | Todos | Vinculados com `can_view_progress` | Apenas os próprios dados |
-| Fotos privadas de evolução | — | — | Apenas o próprio bucket privado (link assinado) |
+| Avaliação e Evolução (avaliações, fases, metas, fotos) | Todos | Vinculados com `can_view_progress` (ler/criar/editar) | Apenas os próprios dados; fotos via link assinado |
 
 ---
 
@@ -419,10 +411,10 @@ Regra de ouro: **admin e personal não têm “Meu Treino”**. Eles montam, atr
 - **Autenticação/identidade**: `profiles`, `user_roles` (`owner`, `coach`, `student`), `coach_permissions`, `coach_students`, `user_settings`, `notifications`, `audit_log`, `app_settings`.
 - **Biblioteca**: `muscle_groups`, `exercise_categories`, `equipment_categories`, `equipment`, `equipment_media`, `equipment_history`, `exercises`, `exercise_media`, `exercise_muscles`, `exercise_equipment`, `exercise_variations`, `training_methods`, `training_divisions`, `content_items`.
 - **Treinamento**: `workout_templates` (+ dias/blocos/exercícios), `workout_programs`, `workout_program_versions`, `training_mesocycles`, `training_microcycles`, `workout_program_days` (com `scheduled_date`), `workout_program_blocks`, `workout_program_exercises`, `cardio_programs`, `training_assignments` (status, datas, política, notas), `training_cycles`.
-- **Execução/evolução**: `workout_sessions`, `workout_session_exercises`, `workout_sets`, `exercise_substitutions`, `personal_records`, `body_measurements`, `cardio_sessions`, `progress_photos` (bucket privado), `progress_reports`.
+- **Execução/evolução**: `workout_sessions`, `workout_session_exercises`, `workout_sets`, `exercise_substitutions`, `personal_records`, `body_measurements` (ampliada em `0020`: data/hora, profissional, origem, status, altura, objetivo, composição, medidas extras, histórico de edições), `cardio_sessions`, `progress_photos` (bucket privado, `assessment_id`/`uploaded_by`), `progress_reports`, `training_phases` (fases de treinamento), `evolution_goals` e `evolution_goal_updates`.
 - **Social**: `posts`, `post_comments`, `post_likes`, `reports`, `blocked_users`, `challenges`, `challenge_participants`, `achievements`, `user_achievements`.
 - **Buckets**: `avatars` (público), `exercise-media` / `equipment-media` (catálogo), `progress-photos` (privado, apenas dono).
-- **Segurança**: RLS em todas as tabelas; aluno só vê os próprios dados; treinador só alunos vinculados e recursos com permissão; owner total; funções `is_active_user()` bloqueiam contas suspensas/arquivadas; migrations `0001`–`0015` (detalhes em `docs/PROJETO.md`).
+- **Segurança**: RLS em todas as tabelas; aluno só vê os próprios dados; treinador só alunos vinculados e recursos com permissão; owner total; funções `is_active_user()` bloqueiam contas suspensas/arquivadas; migrations `0001`–`0020` (detalhes em `docs/PROJETO.md`).
 
 ---
 
@@ -440,7 +432,7 @@ Regra de ouro: **admin e personal não têm “Meu Treino”**. Eles montam, atr
 
 - **Playwright E2E: 27/27** (`docs/evidence/e2e-final.log`): admin (6), treinador (2), CRUD completo (6), CRUD padronizado (5), menu inferior (1), mobile (3), fotos privadas (1), anatomia 3D (3).
 - **Vitest**: design-tokens 47/47, core 20/20.
-- **Typecheck** de todos os workspaces; **builds** admin, anatomy-viewer, web mobile e Android release.
+- **Typecheck** de todos os workspaces; **builds** admin, web mobile e Android release.
 - **Integração Supabase 44/44**, Edge Function 4/4, ambiente de produção 7/7, verificador 3D WebGL 11/11.
 - **Emulador Pixel_8_Fresh**: menu com aba única, Meu Treino/calendário, sessão ao vivo completa, evolução, exercícios, anatomia 2D/3D, bloqueio de admin/personal no app.
 - **GitHub Pages**: verificação ao vivo do portal, do app (claro/escuro, theme-color igual ao app, deep link) e do 3D via iframe.
@@ -456,13 +448,11 @@ Detalhes completos em `docs/TESTING.md`; fluxos e arquitetura em `docs/PROJETO.m
 npm install --legacy-peer-deps
 npm run dev:admin      # http://localhost:3001
 npm run dev:mobile     # Expo (w = web)
-npm run dev:anatomy    # http://localhost:5174
 
 # qualidade
 npm run typecheck
 npm run test
 npx playwright test --trace off
-node scripts/verify-anatomy-viewer.mjs
 npm run test:integration
 
 # publicar no GitHub Pages (automático)

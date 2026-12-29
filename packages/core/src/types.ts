@@ -1,6 +1,6 @@
 export type UUID = string;
 
-export type AppRole = 'owner' | 'coach' | 'student';
+export type AppRole = 'owner' | 'coach' | 'student' | 'nutritionist';
 export type AccountStatus = 'active' | 'suspended' | 'archived';
 export type RecordStatus = 'active' | 'inactive' | 'archived';
 export type Difficulty = 'beginner' | 'intermediate' | 'advanced';

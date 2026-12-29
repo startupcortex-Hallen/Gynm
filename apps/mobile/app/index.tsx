@@ -18,7 +18,7 @@ export default function Index() {
   );
   if (!roles.includes('student')) return (
     <View style={{ flex: 1, backgroundColor: t.background, padding: space.xl, justifyContent: 'center' }}>
-      <EmptyState icon="briefcase-outline" title="Use o painel de gestão" description="Esta conta é de proprietária ou personal trainer. Aqui no aplicativo não existe “Meu Treino” para esse perfil: é no painel de gestão (navegador) que você monta, atribui e acompanha os treinos dos alunos." action={<Button title="Sair" variant="secondary" onPress={() => void signOut()} />} />
+      <EmptyState icon="briefcase-outline" title="Use o painel de gestão LIMOVE" description="Esta conta é de proprietária, personal trainer ou nutricionista. No aplicativo ficam apenas os alunos: é no painel de gestão (navegador) que você monta treinos, prescreve dietas e acompanha seus alunos." action={<Button title="Sair" variant="secondary" onPress={() => void signOut()} />} />
     </View>
   );
   if (profile.status !== 'active') return (

@@ -9,8 +9,7 @@
   "scripts": {
     "dev:admin": "npm run dev -w @vetor/admin",
     "dev:mobile": "npm run start -w @vetor/mobile",
-    "dev:anatomy": "npm run dev -w @vetor/anatomy-viewer",
-    "build": "npm run build -w @vetor/admin && npm run build -w @vetor/anatomy-viewer",
+    "build": "npm run build -w @vetor/admin",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test -w @vetor/design-tokens && npm run test -w @vetor/core && npm run test -w @vetor/admin",
     "lint": "npm run lint --workspaces --if-present",
@@ -21,6 +20,8 @@
     "seed:rest": "node scripts/seed-rest.mjs",
     "create:test-users": "node scripts/create-test-users.mjs",
     "test:integration": "node scripts/integration-test.mjs",
+    "test:limove": "node scripts/limove-integration-test.mjs",
+    "test:evolution": "node scripts/verify-evolution.mjs",
     "seed:generate": "node scripts/generate-seed.mjs",
     "tokens:css": "tsx scripts/generate-css-tokens.mjs",
     "test:e2e": "playwright test",

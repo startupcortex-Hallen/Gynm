@@ -7,9 +7,9 @@ import { Providers } from '@/components/providers';
 import { GlobalCustomizer } from '@/components/global-customizer';
 
 export const metadata: Metadata = {
-  title: { default: 'VETOR — Painel de gestão', template: '%s · VETOR' },
+  title: { default: 'LIMOVE — Painel de gestão', template: '%s · LIMOVE' },
   description: 'Aplicativo particular de gestão de treinos, alunos, treinadores e evolução.',
-  applicationName: 'VETOR',
+  applicationName: 'LIMOVE',
 };
 
 export const viewport: Viewport = {

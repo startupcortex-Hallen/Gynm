@@ -26,13 +26,18 @@ export async function POST(request: Request) {
     const roles = (roleRows ?? []).map((r: { role: string }) => r.role);
     const isOwner = roles.includes('owner'); const isCoach = roles.includes('coach');
 
-    const body = await request.json().catch(() => null) as { email?: string; password?: string; full_name?: string; phone?: string | null; role?: string } | null;
-    const email = (body?.email ?? '').trim().toLowerCase(); const password = body?.password ?? ''; const fullName = (body?.full_name ?? '').trim(); const role = body?.role === 'coach' ? 'coach' : 'student';
+    const body = await request.json().catch(() => null) as {
+      email?: string; password?: string; full_name?: string; phone?: string | null; role?: string;
+      professional_registration?: string; council?: string; registration_uf?: string; specialty?: string; verification_status?: string;
+    } | null;
+    const email = (body?.email ?? '').trim().toLowerCase(); const password = body?.password ?? ''; const fullName = (body?.full_name ?? '').trim();
+    const role = body?.role === 'coach' ? 'coach' : body?.role === 'nutritionist' ? 'nutritionist' : 'student';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: 'E-mail inválido.' }, { status: 400 });
     if (password.length < 8) return NextResponse.json({ error: 'A senha temporária deve ter pelo menos 8 caracteres.' }, { status: 400 });
     if (fullName.length < 3) return NextResponse.json({ error: 'Informe o nome completo.' }, { status: 400 });
-    if (role === 'coach') { if (!isOwner) return NextResponse.json({ error: 'Somente a proprietária pode cadastrar treinadores.' }, { status: 403 }); }
-    else if (!isOwner) {
+    if (role === 'coach' || role === 'nutritionist') {
+      if (!isOwner) return NextResponse.json({ error: role === 'nutritionist' ? 'Somente a proprietária pode cadastrar nutricionistas.' : 'Somente a proprietária pode cadastrar personais.' }, { status: 403 });
+    } else if (!isOwner) {
       if (!isCoach) return NextResponse.json({ error: 'Sem permissão para cadastrar alunos.' }, { status: 403 });
       const { data: perm } = await userClient.from('coach_permissions').select('can_manage_students').eq('user_id', callerId).maybeSingle();
       if (!perm?.can_manage_students) return NextResponse.json({ error: 'Seu perfil não tem permissão para cadastrar alunos.' }, { status: 403 });
@@ -50,6 +55,20 @@ export async function POST(request: Request) {
       await admin.from('user_roles').delete().eq('user_id', newUserId).eq('role', 'student');
       await admin.from('user_roles').upsert({ user_id: newUserId, role: 'coach', created_by: callerId }, { onConflict: 'user_id,role' });
       await admin.from('coach_permissions').upsert({ user_id: newUserId, ...DEFAULT_COACH_PERMISSIONS, updated_by: callerId }, { onConflict: 'user_id' });
+    } else if (role === 'nutritionist') {
+      const verification = body?.verification_status === 'verified' ? 'verified' : 'pending';
+      await admin.from('user_roles').delete().eq('user_id', newUserId).eq('role', 'student');
+      await admin.from('user_roles').upsert({ user_id: newUserId, role: 'nutritionist', created_by: callerId }, { onConflict: 'user_id,role' });
+      await admin.from('nutritionist_profiles').upsert({
+        user_id: newUserId,
+        professional_registration: (body?.professional_registration ?? '').trim(),
+        council: (body?.council ?? '').trim(),
+        registration_uf: (body?.registration_uf ?? '').trim().toUpperCase().slice(0, 2),
+        specialty: (body?.specialty ?? '').trim() || null,
+        verification_status: verification,
+        verified_at: verification === 'verified' ? new Date().toISOString() : null,
+        verified_by: verification === 'verified' ? callerId : null,
+      }, { onConflict: 'user_id' });
     } else {
       await admin.from('user_roles').upsert({ user_id: newUserId, role: 'student', created_by: callerId }, { onConflict: 'user_id,role' });
     }

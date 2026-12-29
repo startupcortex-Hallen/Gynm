@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, FONT_NAMES } from '@/providers';
-import { Badge, Button, Card, EmptyState, Illustration, Screen, SectionTitle } from '@/components/ui';
+import { Badge, Card, EmptyState, Illustration, Screen, SectionTitle } from '@/components/ui';
 import { AnatomyMap, type AnatomyView, type BodySide } from '@/components/anatomy-map';
 import { supabase } from '@/lib/supabase';
 
@@ -44,12 +44,6 @@ export default function AnatomyScreen() {
     if (m) { setSelected(m); if (tappedSide) setBodySide(tappedSide); }
   }, [muscles]);
 
-  const open3D = () => {
-    const query: Record<string, string> = {};
-    if (selected) { query.slug = selected.slug; query.keys = (selected.anatomy_keys ?? []).join(','); query.name = selected.name; if (bodySide !== 'both') query.side = bodySide; }
-    router.push({ pathname: '/anatomia3d', params: query });
-  };
-
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -59,7 +53,6 @@ export default function AnatomyScreen() {
       <Card style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <View style={{ flexDirection: 'row', backgroundColor: t.surfaceVariant, borderRadius: 14, padding: 4, borderWidth: 1, borderColor: t.border }}>{VIEW_OPTIONS.map((v) => <Pressable key={v.id} onPress={() => setView(v.id)} accessibilityRole="tab" accessibilityState={{ selected: view === v.id }} style={{ paddingHorizontal: 14, paddingVertical: 8, minHeight: 38, borderRadius: 10, backgroundColor: view === v.id ? t.primary : 'transparent', justifyContent: 'center' }}><Text style={{ fontFamily: FONT_NAMES.bold, fontSize: 13, color: view === v.id ? t.onPrimary : t.textSecondary }}>{v.label}</Text></Pressable>)}</View>
-          <Button title="Ver em 3D" variant="secondary" small icon="cube-outline" onPress={open3D} />
         </View>
         {view !== 'side' ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -76,7 +69,7 @@ export default function AnatomyScreen() {
           </ScrollView>
         </View>
         {selected ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}><Badge label={selected.name} tone="primary" />{view !== 'side' && bodySide !== 'both' ? <Badge label={bodySide === 'left' ? 'Lado esquerdo' : 'Lado direito'} tone="info" /> : null}<Badge label={selected.region} tone="neutral" /></View> : null}
-        <Text style={{ fontFamily: FONT_NAMES.regular, fontSize: 11.5, color: t.textMuted }}>Mapa esquemático por grupo muscular com seleção independente de lado (na vista frontal, o lado esquerdo da tela corresponde ao seu lado direito). No 3D, o Open Anatomy 3D (CC BY 4.0) destaca o grupo selecionado usando as regiões anatômicas equivalentes do modelo.</Text>
+        <Text style={{ fontFamily: FONT_NAMES.regular, fontSize: 11.5, color: t.textMuted }}>Mapa esquemático 2D por grupo muscular com seleção independente de lado. Na vista frontal, o lado esquerdo da tela corresponde ao seu lado direito.</Text>
       </Card>
       {selected ? (
         <View style={{ gap: 10 }}>
