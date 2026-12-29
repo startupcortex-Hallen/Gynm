@@ -1,0 +1,474 @@
+# VETOR / GYMNAMIC — Inventário completo de telas e recursos
+
+> Documento de visão geral de **tudo o que existe no aplicativo e no painel**, tela por tela, por perfil (aluno, personal trainer e proprietária) e por plataforma (Android, web/PWA e painel web).
+> Complementa `docs/PROJETO.md` (fluxos e arquitetura) e `docs/TESTING.md` (testes e evidências).
+
+---
+
+## 1. Produtos, perfis e onde cada um usa
+
+| Produto | Quem usa | Tecnologia | Onde abre |
+|---|---|---|---|
+| **App do aluno** (`apps/mobile`) | Somente papel `student` | Expo SDK 58 / React Native 0.88 / expo-router | APK Android (release de teste), navegador (web/PWA no GitHub Pages) |
+| **Painel de gestão** (`apps/admin`) | **Proprietária** (`owner`) e **Personal Trainer** (`coach`) | Next.js 16 + React 19 + Supabase (RLS + rotas server-side) | Navegador desktop ou celular; deploy em Vercel/Docker (não é publicado no GitHub Pages) |
+| **Visualizador anatômico 3D** (`apps/anatomy-viewer`) | Embutido no app do aluno (botão “Ver em 3D”) | Vite + React + Three.js + `open-anatomy-3d` | GitHub Pages (`/Gynm/anatomia/`), local no emulador ou HTTPS público |
+| **Portal web (GitHub Pages)** | Todos | HTML estático + app web | `https://startupcortex-hallen.github.io/Gynm/` |
+
+Regra de ouro: **admin e personal não têm “Meu Treino”**. Eles montam, atribuem e acompanham treinos pelo painel web. No app mobile, contas `owner`/`coach` caem na tela “Use o painel de gestão” e não veem abas (nem por deep link).
+
+---
+
+## 2. Endereços
+
+| Ambiente | URL |
+|---|---|
+| Portal / site | https://startupcortex-hallen.github.io/Gynm/ |
+| App do aluno (web/PWA) | https://startupcortex-hallen.github.io/Gynm/app/ |
+| Anatomia 3D | https://startupcortex-hallen.github.io/Gynm/anatomia/ |
+| Repositório | https://github.com/startupcortex-Hallen/Gynm |
+| Painel admin (local) | http://localhost:3001 |
+| App do aluno (dev) | `npm run dev:mobile` → tecla `w` (web) ou Expo Go |
+| Viewer 3D (local) | http://localhost:5174 |
+
+---
+
+## 3. APP DO ALUNO (mobile Android + web/PWA)
+
+### 3.1 Mapa de rotas
+
+| Rota (expo-router) | Arquivo | Tela |
+|---|---|---|
+| `/` | `app/index.tsx` | Porta de entrada / roteador de sessão e papel |
+| `/login` | `app/login.tsx` | Login do aluno |
+| `/cadastro` | `app/cadastro.tsx` | Criar conta de aluno |
+| `/onboarding` | `app/onboarding.tsx` | Anamnese em 4 passos (primeiro acesso e edição) |
+| `/(tabs)/inicio` | `app/(tabs)/inicio.tsx` | **Início** (aba 1) |
+| `/(tabs)/treino` | `app/(tabs)/treino.tsx` | **Meu Treino** (aba 2) — calendário e treinos |
+| `/(tabs)/exercicios` | `app/(tabs)/exercicios.tsx` | **Exercícios** (aba 3) — biblioteca |
+| `/(tabs)/evolucao` | `app/(tabs)/evolucao.tsx` | **Evolução** (aba 4) |
+| `/(tabs)/perfil` | `app/(tabs)/perfil.tsx` | **Perfil** (aba 5) |
+| `/sessao/[id]` | `app/sessao/[id].tsx` | Sessão de treino ao vivo |
+| `/exercicio/[id]` | `app/exercicio/[id].tsx` | Detalhe do exercício |
+| `/anatomia` | `app/anatomia.tsx` | Mapa anatômico 2D |
+| `/anatomia3d` | `app/anatomia3d.tsx` | Anatomia 3D (WebView no Android / iframe na web) |
+| `/resgatar` | `app/resgatar.tsx` | Resgate de código de treino |
+| `/perfil-editar` | `app/perfil-editar.tsx` | Editar nome, foto e contato |
+| `/aparencia` | `app/aparencia.tsx` | Temas, claro/escuro, acessibilidade |
+| `/notificacoes` | `app/notificacoes.tsx` | Central de notificações |
+| `/comunidade` | `app/comunidade.tsx` | Feed da comunidade |
+| `/desafios` | `app/desafios.tsx` | Desafios (públicos e entre amigos) |
+| `/post/[id]` | `app/post/[id].tsx` | Conteúdo educativo ou publicação da comunidade |
+| — | `app/(tabs)/_layout.tsx` | Barra inferior (5 abas) + guardas de papel |
+| — | `app/_layout.tsx` | Stack raiz + redirecionamentos + fonte/tema |
+| — | `app/+html.tsx` / `app.config.js` | Shell HTML web (theme-color/fundo) e `baseUrl` para Pages |
+
+### 3.2 Barra de navegação inferior (`(tabs)/_layout.tsx`)
+
+- 5 abas: **Início, Meu Treino, Exercícios, Evolução, Perfil**.
+- **Apenas uma aba ativa por vez**: a ativa sobe (`translateY`), ganha pill (`primaryContainer`), ícone preenchido e rótulo na cor de destaque; as demais ficam neutras.
+- Estado ativo vem do estado da navegação (`state.routes[state.index]`) — sincronizado com rotas, alternância rápida e botão Voltar do Android (histórico).
+- Guardas: sem usuário → `/login`; sem perfil → aguarda; **não-aluno → `/`**; conta suspensa/arquivada → `/`; onboarding pendente → `/onboarding`.
+
+### 3.3 Telas — detalhamento
+
+#### `/` — Porta de entrada (`index.tsx`)
+- Carregando → indicador “Preparando seu treino…”.
+- Sem usuário → redireciona para `/login`.
+- Sem perfil → erro de conexão com “Tentar novamente” / “Sair” ou spinner.
+- **Owner/coach** → `EmptyState` “Use o painel de gestão” (explica que não há “Meu Treino” para esses perfis e que o painel é no navegador) + botão **Sair**.
+- Conta suspensa/arquivada → tela de bloqueio com motivo (`suspension_reason`) + Sair.
+- Onboarding pendente → redireciona para `/onboarding`.
+- Aluno pronto → redireciona para `/(tabs)/inicio`.
+
+#### `/login` — Login
+- Marca VETOR, selo “APLICATIVO DO ALUNO”, título e texto de apresentação.
+- Campos: **E-mail**, **Senha** (mostrar/ocultar), validação de formato.
+- Ações: **Entrar**, **Esqueci minha senha** (envia e-mail de redefinição), botão **Aparência**, link **Criar conta**.
+- Redireciona por papel: aluno → abas (ou onboarding); owner/coach → `/` (tela de orientação).
+
+#### `/cadastro` — Criar conta
+- Campos: nome completo, e-mail, senha (mín. 8), confirmar senha; mostrar/ocultar senha.
+- Cria conta com papel **student**; mensagem de confirmação de e-mail quando aplicável; link para login.
+
+#### `/onboarding` — Anamnese (4 passos)
+- Passos: **Objetivo → Experiência → Rotina → Cuidados** (barra de progresso “1 de 4” etc.).
+- Passo 1: nome completo, nascimento (opcional), altura em cm (opcional), objetivo principal (hipertrofia, emagrecimento, saúde etc.).
+- Passo 2: nível de experiência.
+- Passo 3: dias disponíveis por semana, duração desejada da sessão, local/equipamentos, preferências de treino.
+- Passo 4: restrições/limitações, histórico de lesões, exercícios a evitar, outras observações + aviso de que não é diagnóstico médico.
+- Botões: Voltar / Continuar / **Concluir e começar**; em modo edição (`?edit=1`): **EDITAR ANAMNESE** e **Salvar alterações**.
+
+#### `/(tabs)/inicio` — Início
+- Cabeçalho: avatar (abre editar perfil), saudação por horário + nome de exibição, botão **Notificações** com badge de não lidas.
+- Banner de **treino em andamento** (se houver sessão local não finalizada) → retomar.
+- **Card do planejamento atual** (gradiente): nome do programa, versão, frequência semanal, data final, anel de progresso semanal (`concluídos/meta`), mensagem de consistência, botão **Abrir Meu Treino**.
+- Sem treino ativo: card **“Libere seu planejamento”** + botão **Tenho um código de treino**.
+- Aviso de **nova versão do treino** publicada pelo treinador (pendente de confirmação).
+- Três indicadores: **Treinos concluídos**, **Recordes atuais**, **Último peso** (ou “Peso não registrado”).
+- **Próximo treino** (primeiro dia da semana 1) com “Ver todos”.
+- **Acesso rápido**: Exercícios, Anatomia, Comunidade, Desafios.
+- **Para ler e aplicar**: carrossel de conteúdos ativos (artigo/dica/vídeo) → abre `/post/[id]`.
+
+#### `/(tabs)/treino` — Meu Treino (calendário)
+- Cabeçalho “Meu Treino” + subtítulo (programa · X de Y treinos concluídos) + botão **Atualizar**.
+- Banner de boas-vindas após resgate de código.
+- Banner de **erro** (quando há).
+- **Sessão em andamento**: card de aviso + **Retomar treino**.
+- Sem treino: estado vazio “Nenhum treino atribuído ainda” + **Tenho um código de treino** + aviso de segurança do código.
+- **Nova versão disponível**: card para **Aplicar atualização** ou **Manter atual**.
+- Card do programa: nome, objetivo, frequência, selo “Disponível offline”, orientações do treinador.
+- **Calendário mensal**: navegação mês anterior/próximo, dia atual destacado, dias com treino (indicador de programado/concluído/parcial), seleção de qualquer data, legenda.
+- Cabeçalho do dia selecionado (data por extenso, nº de treinos, selo HOJE ou botão “Ir para hoje”) e estado “Dia livre”.
+- Card do treino do dia: título, foco, duração, **data agendada** (ou projetada pelo dia da semana), selo de status (**Concluído com data/hora**, **Pendente / não realizado**, **Programado**), blocos (tipo, rótulo, voltas, agrupamento), exercícios (ícone 3D do aparelho ou ilustração, nome, séries × repetições, descanso, aparelho), cardio do dia, botão **Iniciar treino** / **Treinar novamente**.
+- **Próximos treinos** (carrossel por data) e **Histórico de treinos** (servidor + registros locais, com data/hora e duração).
+- Funciona offline: treino ativo, calendário e histórico local em cache; sincroniza ao reconectar.
+
+#### `/sessao/[id]` — Sessão ao vivo
+- Cabeçalho: **minimizar** (volta ao Meu Treino mantendo a sessão), título do dia, status “Treino em andamento / pausado”, contador de exercícios, cronômetro ativo, indicador de sincronização (pendentes / sincronizado, toque para sincronizar).
+- Barra de progresso de séries.
+- Banner de **descanso entre séries** com contagem regressiva e vibração ao final.
+- Avisos de erro/sincronização.
+- Card do exercício atual: ilustração, posição (“Exercício X de Y”), nome, músculos/aparelho, chips de séries/reps/descanso/RPE alvo, observações do treinador, “Última vez: carga × reps · 1RM estimado” (ou primeira vez).
+- Card da série: chips de séries (concluídas com check), campos **Repetições/Tempo**, **Carga (kg)**, **RPE** (editáveis; carga bloqueada em peso corporal), chips rápidos **RPE 6–10**, texto de RIR estimado, botão **Concluir série N**, dica de progressão; ao concluir todas as séries: **Avançar para o próximo exercício**.
+- Ações: **Pausar/Retomar**, **Pular / substituir** (modal com alternativas do mesmo grupo muscular, respeitando se o treinamento permite substituição, ou “Pular sem substituir”), **Finalizar treino**.
+- Modal **Finalizar sessão**: resumo de séries registradas, RPE da sessão (5–10), observações, **Concluir e salvar treino**.
+- Tela de resumo: “Treino concluído!”, duração, séries concluídas, volume em kg, status de sincronização (com **Tentar** se pendente), **Voltar ao Meu Treino**, **Ir para Evolução**.
+- Estado “Sessão não encontrada” com retorno.
+
+#### `/(tabs)/exercicios` — Exercícios
+- Cabeçalho + atalho para o **Mapa anatômico**.
+- Busca por nome (com debounce), filtros em chips por **grupo muscular** e por **nível** (Iniciante/Intermediário/Avançado).
+- Contador (“X exercícios encontrados · Y carregados”).
+- Lista paginada (30 por página, carregamento incremental, cache por filtro, pull-to-refresh, skeletons, estados de erro/vazio/fim de lista).
+- Cada item: ícone vetorial, nome, músculo principal · nível, padrão de movimento · aparelho → abre o detalhe.
+
+#### `/exercicio/[id]` — Detalhe do exercício
+- Ilustração, nome, nome original, selos (nível, padrão, mecânica etc.), descrição.
+- Músculos principais e secundários, aparelho/equipamento (ícone 3D), mídias demonstrativas quando cadastradas.
+- Seções: passo a passo numerado, execução, erros comuns, respiração, cuidados, dicas, fonte/licença.
+- Botão **“Ver músculos no corpo 2D / 3D”** → abre `/anatomia?exercise=<id>` já com o músculo principal selecionado.
+
+#### `/(tabs)/evolucao` — Evolução
+- Cabeçalho + botão **+** (abre o formulário de avaliação corporal).
+- Indicadores: treinos concluídos, recordes atuais, minutos de cardio.
+- **Nova avaliação corporal**: data, peso, gordura %, cintura, abdômen, quadril, braço direito, coxa direita, observações → **Salvar medidas** (validações + aviso sobre IMC).
+- **Registrar cardio** (ou botão “+ Cardio”): modalidade (esteira, bike, caminhada, HIIT…), duração, distância, FC média, zona/intensidade, observações → **Salvar cardio**.
+- **Peso corporal** (gráfico/lista), **Recordes pessoais** (maior carga, 1RM estimado, maior volume em série), **Medidas corporais**, **Cardio recente**.
+- **Fotos de evolução**: adicionar da galeria (upload para bucket privado), miniaturas via link assinado, excluir com confirmação.
+
+#### `/anatomia` — Mapa anatômico 2D
+- Cabeçalho + voltar; alternador **Frente / Costas / Lateral**; botão **Ver em 3D**; seletor de lado **Ambos / Esquerdo / Direito**.
+- Mapa SVG com silhueta e músculos individuais clicáveis (frente inverte o lado anatômico: lado esquerdo da tela = lado direito do corpo), destaque apenas do músculo selecionado.
+- Lista lateral de músculos da vista; chips do músculo selecionado (nome, lado, região).
+- Lista **Exercícios para <músculo>** (primário/secundário) → abre o detalhe do exercício.
+- Estado “Escolha um músculo”.
+
+#### `/anatomia3d` — Anatomia 3D
+- Cabeçalho + **Mapa 2D**; banner de grupo em destaque e estrutura selecionada (atualizado ao tocar no modelo).
+- Palco do viewer: no **Android** via WebView; na **web** via iframe. Estados de abrindo/carregando, erro com **Tentar novamente** e **Abrir mapa 2D**, badge **Modelo carregado / Carregando modelo**.
+- Botões **Recarregar** / **Mapa 2D** e dica de gestos (arrastar para girar, −/+ zoom, tocar para identificar).
+- Dentro do viewer: corpo centralizado, rotação 360°, zoom, reset, camadas (Músculos, Esqueleto, Articulações, Pele, Órgãos, Vasos, Nervos), seletor Masculino/Feminino, destaque do grupo muscular e da estrutura tocada.
+
+#### `/resgatar` — Resgatar treino
+- Formulário: **Seu nome completo**, **Seu número (WhatsApp) com DDD**, **Código de acesso** (`XXXX-XXXX-XXXX`, máscara automática).
+- Mensagens específicas de erro (código inválido/expirado/revogado, nome ou número não conferem, limite de tentativas).
+- Sucesso: baixa o planejamento completo (datas, exercícios, aparelhos, cargas) para uso offline e leva ao Meu Treino.
+
+#### `/(tabs)/perfil` — Perfil
+- Avatar com botão de câmera, nome, e-mail, telefone, cidade, selo “Aluno VETOR”, botão **Editar nome e foto**.
+- Card **Seu perfil de treino** (objetivo, experiência, dias/semana, duração, equipamento, restrições) com atalho **Editar** (anamnese).
+- Atalhos: **Aparência, Editar anamnese, Biblioteca de exercícios, Mapa anatômico, Comunidade, Desafios, Notificações**.
+- Card de privacidade/dados, botão **Sair da conta**, versão do app.
+
+#### `/perfil-editar` — Editar perfil
+- Foto atual + **Escolher foto** (galeria; upload para o bucket `avatars`) e **Remover**.
+- Campos: nome completo, como quer ser chamado(a), número/WhatsApp, cidade → **Salvar perfil**.
+
+#### `/aparencia` — Aparência
+- 5 temas (VETOR Original, Ocean Blue, Royal Purple, Sunset Orange, Ruby Red) com miniaturas reais.
+- Modo claro / escuro / automático, alto contraste, redução de movimento.
+- Pré-visualização instantânea; **Aplicar tema**, **Descartar prévia**, **Restaurar padrão**.
+- Na web, também sincroniza a cor da barra do navegador (`theme-color`) e o fundo ao redor do app.
+
+#### `/notificacoes` — Notificações
+- Lista de notificações (novas versões de treino, conquistas, desafios, status de conta), com marcação de leitura; ação **Marcar lidas**; skeleton e estado vazio “Tudo em dia”.
+
+#### `/comunidade` — Comunidade
+- Publicar texto (desabilitado quando o módulo Comunidade está desativado nas configurações) → **Publicar**.
+- Feed de publicações (autor, tempo, conteúdo), **curtir/remover curtida**, comentar, **denunciar** (motivos) e **bloquear usuário**.
+- Estados de carregamento/vazio.
+
+#### `/desafios` — Desafios
+- Criar **desafio entre amigos** (título, descrição, métrica, meta, duração em dias) → gera código de convite e opção de compartilhar.
+- Entrar por **código de convite**.
+- Lista de desafios (públicos e privados) com progresso/barra quando participando, botão **Participar** / **Tenho um código**, código + compartilhar para o criador.
+
+#### `/post/[id]` — Conteúdo / Publicação
+- Modo **conteúdo educativo**: título, subtítulo, corpo e aviso educativo.
+- Modo **publicação da comunidade**: autor, texto, curtidas, lista de comentários e campo **Comentar**.
+
+---
+
+## 4. PAINEL WEB — PROPRIETÁRIA E PERSONAL TRAINER (`apps/admin`)
+
+### 4.1 Estrutura e navegação (`components/app-shell.tsx`)
+- **Sidebar** com grupos:
+  - **Gestão**: Visão geral, Alunos, Treinadores (só proprietária).
+  - **Treinamento**: Treinos personalizados, Modelos de treino, Periodização, Códigos de acesso.
+  - **Biblioteca**: Exercícios, Aparelhos, Métodos de treinamento.
+  - **Acompanhamento**: Relatórios, Comunidade, Desafios e conquistas, Conteúdos e vídeos.
+  - **Sistema**: Meu perfil, Configurações.
+  - Rodapé: Aparência, chip do usuário (avatar, nome, papel, **Sair**).
+- Itens aparecem conforme papel/permissões (`isOwner`, `can('...')`).
+- **Topbar**: título da rota, selo de papel (Proprietária/Treinador), botão Tema; em telas pequenas, botão de menu abre a sidebar.
+- Bloqueios: conta suspensa/arquivada → tela de aviso; aluno tentando entrar → “Acesso restrito à equipe”.
+- Tema do painel aplicado no `html`/`body` + `meta[name=theme-color]` (a barra do navegador móvel e a área acima/abaixo do topbar acompanham a cor de fundo do tema ativo).
+
+### 4.2 Telas
+
+| Rota | Tela | Quem acessa |
+|---|---|---|
+| `/login` | Login do painel | Público |
+| `/redefinir-senha` | Definir nova senha (link do e-mail) | Público |
+| `/` | Visão geral (dashboard) | Owner / Coach |
+| `/alunos` | Lista de alunos + cadastro/edição/status | Owner; Coach com permissões |
+| `/alunos/[id]` | Perfil do aluno (anamnese, calendário, treinos, histórico, evolução) | Owner; Coach vinculado |
+| `/treinadores` | Treinadores, permissões e vínculos | Somente owner |
+| `/treinos` | Treinos personalizados (lista + atribuição múltipla) | Owner; Coach com permissão |
+| `/treinos/[id]` | Construtor de treinos | Owner; Coach criador |
+| `/modelos` | Modelos de treino (lista) | Owner; Coach com permissão |
+| `/modelos/[id]` | Editor de modelo | Owner; Coach com permissão |
+| `/periodizacao` | Periodização (macrociclos dos alunos) | Owner; Coach com permissão |
+| `/codigos` | Códigos de acesso | Owner; Coach com `can_manage_codes` |
+| `/exercicios` | Catálogo de exercícios (CRUD + mídias) | Owner; Coach com `can_manage_catalog` (senão somente leitura) |
+| `/aparelhos` | Catálogo de aparelhos (CRUD + ícone 3D + mídias/histórico) | Owner; Coach com `can_manage_catalog` (senão somente leitura) |
+| `/metodos` | Métodos de treinamento (CRUD) | Owner; Coach com `can_manage_catalog` (senão somente leitura) |
+| `/relatorios` | Relatórios por período + exportar CSV | Owner; Coach com `can_view_reports` |
+| `/comunidade` | Moderação (publicações, denúncias, configurações) | Owner; Coach com `can_manage_community` |
+| `/desafios` | Desafios e conquistas (CRUD) | Owner; Coach com `can_manage_challenges` (conquistas: ações só owner) |
+| `/conteudos` | Conteúdos e vídeos (CRUD) | Owner; Coach com `can_manage_content` |
+| `/perfil` | Meu perfil (nome, foto, contato, bio) | Owner / Coach |
+| `/aparencia` | Seletor de temas (5 × claro/escuro) | Owner / Coach |
+| `/configuracoes` | Configurações gerais (nome do app, módulo Comunidade, orientações) | Owner / Coach (itens sensíveis conforme permissão) |
+
+#### `/login` e `/redefinir-senha`
+- Login: e-mail e senha (Supabase Auth), link “Esqueci minha senha”, headline de apresentação.
+- Redefinir senha: nova senha + confirmação a partir do link do e-mail.
+
+#### `/` — Visão geral
+- Saudação + subtítulo conforme papel; botão **Atualizar**.
+- Painel destaque: treinos concluídos na semana, planejamentos ativos, alunos, próximos treinos programados, aguardando resgate; botões **Códigos** e **Novo treino** (conforme permissão).
+- 4 indicadores: **Alunos vinculados** (ativos / sem treino), **Treinos em andamento** (sessões em execução / aguardando resgate), **Próximos treinos programados** (contagem + próximo), **Concluídos (8 semanas)**.
+- Linha biblioteca (exercícios/aparelhos ativos) e nomes de alunos sem treino ativo.
+- Gráfico de **ritmo de treinos concluídos** (8 semanas) + **Atalhos úteis** (aparelhos, modelos, alunos, relatórios, aparência).
+- **Próximos treinos programados** (data, aluno com link, treino, dia).
+- **Atividades recentes** (sessões: aluno, treino, quando, duração, status).
+
+#### `/alunos` — Alunos
+- Busca por nome, e-mail, telefone ou cidade; abas **Todos / Ativos / Sem treino / Suspensos / Arquivados** (com contagens).
+- Tabela: aluno (avatar + nome + contato), status, **treino atual**, **última atividade**, anamnese (preenchida/pendente), objetivo, cadastro, ações.
+- Ações: **Abrir**, **Editar dados** (se `can_manage_students`), **Reativar/Suspender/Arquivar** (owner).
+- **Novo aluno** (se permissão): nome, e-mail, telefone, senha temporária (gerar), criação no servidor; credenciais exibidas uma vez + copiar.
+- Modal **Editar dados**: nome, nome de exibição, telefone, nascimento, sexo biológico, altura, cidade.
+- Modal **Suspender/Arquivar/Reativar** com motivo (visível ao aluno) — bloqueia também o acesso no Auth.
+
+#### `/alunos/[id]` — Perfil do aluno
+- Cabeçalho: nome, status, e-mail, papel; ações **Voltar**, **Atribuir treino**, Reativar/Suspender/Arquivar (owner).
+- Card do perfil: avatar, nome, status, anamnese, contato; KPIs: treinos concluídos, tempo treinado, recordes atuais, último peso.
+- Abas:
+  - **Visão geral**: anamnese completa (objetivo, experiência, dias, duração, equipamentos, preferências, restrições, lesões, exercícios a evitar, observações), dados físicos, situação atual (treino ativo, status da conta).
+  - **Programação e calendário**: calendário mensal do treino atual (navegação, hoje, concluído/pendente/programado), dia selecionado com exercícios, card **Exercícios atribuídos** com dias, datas, séries × reps, descanso; resumo de concluídos/pendentes/pausado.
+  - **Treinos**: lista de atribuições (versão, frequência, duração, política de atualização, datas, notas, status) com **Pausar / Retomar / Encerrar / Revogar acesso** e modal **Atribuir treino** (programa publicado, versão, datas, política, observações, **prévia da 1ª semana**).
+  - **Histórico**: tabela de sessões de musculação (data, treino, duração, status) e de cardio (data, modalidade, duração, calorias).
+  - **Evolução**: recordes pessoais atuais e medidas corporais.
+
+#### `/treinadores` — Treinadores (somente owner)
+- Tabela: treinador (avatar/nome/e-mail/telefone), status, alunos vinculados, permissões ativas, criado em, ações.
+- **Novo treinador** (nome, e-mail, senha temporária; cria papel `coach` com permissões iniciais; credenciais exibidas uma vez).
+- **Editar dados** (nome, telefone).
+- **Permissões**: 10 toggles — Gerenciar alunos, Criar treinos, Editar treinos, Gerenciar códigos, Ver evolução, Gerenciar catálogo, Moderar comunidade, Ver relatórios, Gerenciar conteúdos, Gerenciar desafios.
+- **Alunos** (vínculos): checkboxes dos alunos ativos.
+- **Suspender / Reativar / Arquivar** com motivo.
+
+#### `/treinos` — Treinos personalizados
+- Busca; abas **Todos / Publicados / Rascunhos / Arquivados** (contagens).
+- Tabela: treino (nome, objetivo, nível), versão atual, status, atualizado, ações: **Editar/Visualizar**, **Atribuir a alunos**, **Duplicar**, **Arquivar/Restaurar**, **Excluir definitivamente** (owner).
+- **Novo treino** → abre o construtor.
+- Modal **Duplicar treino** (nome da cópia, cria rascunho independente).
+- Modal **Atribuir treino a alunos**: prévia da 1ª semana (dias e exercícios com séries × reps), data de início, validade, política de atualização (imediata/confirmar), observações, seleção múltipla de alunos (selecionar todos/limpar) → cria atribuições ativas substituindo o planejamento anterior.
+- Confirmações de arquivar/restaurar/excluir com textos de preservação de histórico.
+
+#### `/treinos/[id]` — Construtor de treinos
+- Cabeçalho: título (Construtor/Visualizar), resumo do programa/versão, **Voltar**, selo “Alterações não salvas / Tudo salvo”.
+- **Semanas**: abas por semana; **Adicionar semana**, **Duplicar semana**, **Remover**.
+- Configuração da semana: rótulo, posição do mesociclo, nome/foco, multiplicadores de volume/intensidade, início/fim, deload, notas; resumo (dias, duração, mesociclo).
+- **Dias**: rótulo, título, dia da semana, **data do treino**, foco, duração estimada; **Duplicar dia**, **Remover**.
+- **Blocos**: tipo (aquecimento, principal, finalizador, desaquecimento, cardio), rótulo, método, voltas/rounds, descanso, agrupamento; alertas de método x nível/supervisão; **Remover bloco**.
+- **Exercícios**: seleção do catálogo, aparelho (ícone 3D), séries, reps mín/máx, tipo de carga, carga (kg), descanso, RPE alvo, cadência, observações, substituição permitida, % 1RM; mover/duplicar/remover; **Adicionar exercício**.
+- **Cardio do dia**: modalidade, título, duração, zona-alvo, remover; **Adicionar cardio**.
+- Card **Dados do programa**: nome, objetivo, nível, frequência semanal, duração (semanas/min), descrição, resumo da alteração; resumo (dias, exercícios, séries, blocos, volume semanal).
+- Ações: **Salvar rascunho**, **Publicar nova versão** (confirmação), **Salvar 1ª semana como modelo**.
+- **Versões**: timeline (versão, status rascunho/publicada/anterior, resumo, duração); aviso de que publicar não apaga sessões.
+
+#### `/modelos` e `/modelos/[id]` — Modelos de treino
+- Lista: busca, abas Ativos/Inativos/Arquivados/Todos, tabela (modelo, divisão, dias, frequência/duração, status, ações Editar/Duplicar/Arquivar-Reativar/Excluir), **Novo modelo**, modal de duplicação.
+- Editor: nome, status, objetivo, nível, divisão, frequência, duração, descrição; dias (rótulo, título, foco; duplicar/remover); blocos (tipo, rótulo, método, rounds, descanso, remover); exercícios (seleção, séries, reps, carga, descanso, RPE, mover/duplicar/remover); adicionar dia/bloco/exercício; **Salvar modelo**.
+
+#### `/periodizacao` — Periodização
+- Seleção de aluno/atribuição; resumo da periodização (macrociclos/mesociclos/microciclos da versão publicada).
+- **Novo macrociclo**; tabela de macrociclos; ações **Editar**, **Concluir**, **Cancelar/Reabrir**, **Excluir** (com confirmação).
+
+#### `/codigos` — Códigos de acesso
+- Indicadores: códigos ativos, resgatados, atribuições pendentes.
+- **Aguardando resgate**: cartões de atribuições pendentes com **Gerar código** / **Cancelar**.
+- Tabela de códigos: treino, aluno, código (mascarado; completo só na geração), status (ativo/resgatado/expirado/revogado/cancelado), resgates, validade, criado em, **Revogar**.
+- Modal **Atribuir treino e gerar código**: treino publicado, versão, aluno (opcional), política, datas, validade do código (dias), observação, nome e número do aluno → gera código de uso único e mostra **Copiar código** / **Copiar mensagem de entrega**.
+
+#### `/exercicios` — Catálogo de exercícios
+- Busca, filtros por músculo e nível, abas Ativos/Inativos/Arquivados/Todos com contagens, contagem de resultados.
+- Tabela: exercício (thumbnail/nome/nome alternativo), grupo principal, nível, aparelho (ícone 3D + nome), status, ações **Editar, Duplicar, Arquivar/Reativar, Excluir** (sem permissão de catálogo: “Somente leitura” e aviso).
+- Modal de exercício: nome, nome original, status, descrição, grupo muscular principal, categoria, nível, padrão de movimento, mecânica, tipo de força, ilustração, tags, **prescrição padrão** (séries, reps mín/máx, descanso, tipo de carga), músculos secundários, equipamentos, posição inicial, execução, passo a passo, erros comuns, respiração, cuidados, dicas, fonte/URL/licença e **mídias** (upload/remoção).
+
+#### `/aparelhos` — Aparelhos e equipamentos
+- Busca, abas por status, tabela com ícone 3D, categoria, status e ações.
+- Modal de cadastro/edição com **galeria de ícones 3D por categoria** (sugestão automática pelo nome), descrição, instruções, cuidados, tags, fabricante, músculo principal, mídias e **histórico** do aparelho.
+- Exclusão segura (arquivar ou excluir com confirmação).
+
+#### `/metodos` — Métodos de treinamento
+- Busca, abas por status, tabela e CRUD (**Novo método**, editar, duplicar com slug único, arquivar/reativar, excluir).
+
+#### `/relatorios` — Relatórios
+- Filtro de período (30/90/180/365 dias), **Atualizar**, **Exportar CSV**.
+- Indicadores: alunos com atividade, treinos concluídos, volume de trabalho, cardio acumulado.
+- Ranking por volume e tabela detalhada por aluno (treinos, tempo, volume, cardio, último treino).
+
+#### `/comunidade` — Moderação
+- Abas **Publicações**, **Denúncias** (abertas) e **Configurações**.
+- Publicações: ocultar/restaurar moderação, excluir; abrir **Comentários** da publicação e remover comentários.
+- Denúncias: resolver ou ignorar.
+- Estado sem permissão: aviso.
+
+#### `/desafios` — Desafios e conquistas
+- Aba **Desafios**: cartões com título, status, visibilidade, descrição, métricas, período, participantes; **Novo desafio** (título, descrição, métrica, meta, unidade, máximo de participantes, início, fim, visibilidade pública/entre amigos, status) e ações Editar/Excluir.
+- Aba **Conquistas**: tabela (conquista, regra, pontos, categoria, status) com **Nova conquista**; edição/exclusão somente proprietária.
+
+#### `/conteudos` — Conteúdos e vídeos
+- Busca, filtro de status, abas por tipo (artigo, dica, vídeo) com contagens; CRUD (**Novo conteúdo**), publicar/arquivar, duplicar como inativo, excluir.
+
+#### `/perfil` — Meu perfil (owner/coach)
+- Foto (upload/remoção no bucket `avatars`), nome completo, nome de exibição, telefone/WhatsApp, cidade, bio profissional → salvar.
+
+#### `/aparencia` — Aparência
+- Theme Studio com as 5 paletas × claro/escuro, prévia instantânea, aplicar e sincronizar com a conta.
+
+#### `/configuracoes` — Configurações
+- Nome do aplicativo, **Módulo Comunidade ativado** (feed, comentários, curtidas, desafios privados), orientações da comunidade → **Salvar configurações**; informações da conta e privacidade.
+
+### 4.3 Rotas de servidor (API)
+| Rota | Função |
+|---|---|
+| `POST /api/admin/create-user` | Cria contas de aluno/treinador via Supabase Admin (service role só no servidor). Owner cria `coach` e `student`; coach com `can_manage_students` cria apenas `student`. Valida sessão, papel ativo e permissões. |
+| `POST /api/admin/set-account-status` | Somente owner: chama a RPC `set_account_status` (perfil + notificação + auditoria) e bloqueia/desbloqueia o usuário no Supabase Auth (`ban_duration`). |
+| `GET /api/health` | Verifica configuração do servidor: URL, chave pública, service role e conectividade com o Auth. |
+
+---
+
+## 5. VISUALIZADOR 3D (`apps/anatomy-viewer`)
+
+- Viewer em página própria (`/Gynm/anatomia/`), aberto pelo app via WebView (Android) ou iframe (web) com `?embedded=1&slug=...&side=...&name=...`.
+- Modelos **GLB locais** (masculino e feminino do Open Anatomy 3D, com atribuição CC BY 4.0 exibida).
+- Recursos: rotação 360°, zoom (−/+), reset de câmera, camadas (Músculos, Esqueleto, Articulações, Pele, Órgãos, Vasos, Nervos), corpo Masculino/Feminino, hover/seleção de estrutura com identificação em português, destaque do grupo muscular selecionado no app e da estrutura tocada.
+- Mensagens para o app: `ready`, `error`, `select` (atualiza o banner de estrutura selecionada).
+- Palco responsivo: corpo centralizado, palco ocupando a maior parte da tela no celular, sem overflow.
+
+---
+
+## 6. MATRIZ DE ACESSO POR PAPEL
+
+| Recurso | Proprietária | Personal Trainer | Aluno |
+|---|---|---|---|
+| App do aluno (abas/Meu Treino) | Bloqueado (tela “Use o painel de gestão”) | Bloqueado (mesma tela) | **Sim** |
+| Painel web | Total | Conforme permissões | Bloqueado (“Acesso restrito à equipe”) |
+| Dashboard | Todos os alunos | Alunos vinculados | — |
+| Alunos | CRUD + status | Vinculados; cria/edita se `can_manage_students` | — |
+| Treinadores / permissões / vínculos | Sim | Sem acesso | — |
+| Treinos personalizados | CRUD completo (excluir só owner) | Cria/edita/duplica/arquiva os próprios + atribui aos vinculados | Executa o treino atribuído |
+| Modelos / Periodização | Sim | Com `can_create_programs` / `can_edit_programs` | — |
+| Códigos de acesso | Sim | Com `can_manage_codes`, para vinculados | Resgata |
+| Biblioteca (exercícios/aparelhos/métodos) | CRUD | Com `can_manage_catalog`; senão somente leitura | Consulta exercícios ativos |
+| Relatórios | Sim | Com `can_view_reports` | — |
+| Comunidade (moderar) | Sim | Com `can_manage_community` | Participa (se módulo ativo) |
+| Conteúdos | CRUD | Com `can_manage_content` | Lê conteúdos ativos |
+| Desafios e conquistas | CRUD | Desafios com `can_manage_challenges`; conquistas só owner | Participa / cria desafio entre amigos |
+| Evolução do aluno | Todos | Vinculados com `can_view_progress` | Apenas os próprios dados |
+| Fotos privadas de evolução | — | — | Apenas o próprio bucket privado (link assinado) |
+
+---
+
+## 7. NAVEGAÇÃO, GUARDAS E SINCRONIZAÇÃO
+
+- **Aluno**: `_layout.tsx` redireciona não autenticados para `/login`; `(tabs)/_layout.tsx` e o layout raiz bloqueiam papéis não-aluno em `(tabs)`, `sessao`, `resgatar` e `onboarding` (inclusive deep links). Conta suspensa/arquivada e onboarding pendente também são redirecionados.
+- **Painel**: `AppShell` redireciona para `/login` sem sessão; conta inativa mostra bloqueio; aluno mostra “Acesso restrito à equipe”; navegação e ações respeitam papel/permissões; RLS no Supabase garante o mesmo no backend.
+- **Offline (aluno)**: perfil/papéis/tema em cache por usuário; treino ativo em cache; sessão salva no dispositivo e enfileirada; sincronização automática ao reconectar (`sync_workout_batch`, idempotente); histórico local + servidor.
+- **Nova versão de treino**: política `immediate` aplica ao carregar; `confirm` exige “Aplicar atualização” ou “Manter atual” no Meu Treino, preservando histórico.
+
+---
+
+## 8. BACKEND (resumo)
+
+- **Autenticação/identidade**: `profiles`, `user_roles` (`owner`, `coach`, `student`), `coach_permissions`, `coach_students`, `user_settings`, `notifications`, `audit_log`, `app_settings`.
+- **Biblioteca**: `muscle_groups`, `exercise_categories`, `equipment_categories`, `equipment`, `equipment_media`, `equipment_history`, `exercises`, `exercise_media`, `exercise_muscles`, `exercise_equipment`, `exercise_variations`, `training_methods`, `training_divisions`, `content_items`.
+- **Treinamento**: `workout_templates` (+ dias/blocos/exercícios), `workout_programs`, `workout_program_versions`, `training_mesocycles`, `training_microcycles`, `workout_program_days` (com `scheduled_date`), `workout_program_blocks`, `workout_program_exercises`, `cardio_programs`, `training_assignments` (status, datas, política, notas), `training_cycles`.
+- **Execução/evolução**: `workout_sessions`, `workout_session_exercises`, `workout_sets`, `exercise_substitutions`, `personal_records`, `body_measurements`, `cardio_sessions`, `progress_photos` (bucket privado), `progress_reports`.
+- **Social**: `posts`, `post_comments`, `post_likes`, `reports`, `blocked_users`, `challenges`, `challenge_participants`, `achievements`, `user_achievements`.
+- **Buckets**: `avatars` (público), `exercise-media` / `equipment-media` (catálogo), `progress-photos` (privado, apenas dono).
+- **Segurança**: RLS em todas as tabelas; aluno só vê os próprios dados; treinador só alunos vinculados e recursos com permissão; owner total; funções `is_active_user()` bloqueiam contas suspensas/arquivadas; migrations `0001`–`0015` (detalhes em `docs/PROJETO.md`).
+
+---
+
+## 9. WEB / PWA E CORES NO NAVEGADOR DO CELULAR
+
+- **GitHub Pages** (`/Gynm/`): portal com links, app do aluno em `/Gynm/app/` e visualizador 3D em `/Gynm/anatomia/`.
+- `app.config.js` aplica `experiments.baseUrl=/Gynm/app` quando `EXPO_BASE_URL` é definido no build (workflow do Pages).
+- `404.html` com o shell do app garante rotas profundas (`/Gynm/app/inicio`, `/Gynm/app/exercicios` etc.) ao recarregar.
+- **Cores do navegador**: `meta[name=theme-color]` claro (`#F4F6EE`) / escuro (`#080B08`) no HTML e atualizado dinamicamente pelo `ThemeProvider` para a cor real do tema ativo (inclui temas alternativos); `html`, `body` e `#root` recebem o mesmo fundo, então a área acima do topo (barra do navegador/status) e abaixo do app (barras/overscroll) ficam iguais ao app. No painel admin, o mesmo é feito via `viewport.themeColor` + efeito no `ThemeProvider`.
+- **3D na web** usa iframe (o `react-native-webview` só existe no Android/iOS).
+
+---
+
+## 10. TESTES E EVIDÊNCIAS (resumo)
+
+- **Playwright E2E: 27/27** (`docs/evidence/e2e-final.log`): admin (6), treinador (2), CRUD completo (6), CRUD padronizado (5), menu inferior (1), mobile (3), fotos privadas (1), anatomia 3D (3).
+- **Vitest**: design-tokens 47/47, core 20/20.
+- **Typecheck** de todos os workspaces; **builds** admin, anatomy-viewer, web mobile e Android release.
+- **Integração Supabase 44/44**, Edge Function 4/4, ambiente de produção 7/7, verificador 3D WebGL 11/11.
+- **Emulador Pixel_8_Fresh**: menu com aba única, Meu Treino/calendário, sessão ao vivo completa, evolução, exercícios, anatomia 2D/3D, bloqueio de admin/personal no app.
+- **GitHub Pages**: verificação ao vivo do portal, do app (claro/escuro, theme-color igual ao app, deep link) e do 3D via iframe.
+
+Detalhes completos em `docs/TESTING.md`; fluxos e arquitetura em `docs/PROJETO.md`.
+
+---
+
+## 11. COMO ATUALIZAR E PUBLICAR
+
+```bash
+# desenvolvimento
+npm install --legacy-peer-deps
+npm run dev:admin      # http://localhost:3001
+npm run dev:mobile     # Expo (w = web)
+npm run dev:anatomy    # http://localhost:5174
+
+# qualidade
+npm run typecheck
+npm run test
+npx playwright test --trace off
+node scripts/verify-anatomy-viewer.mjs
+npm run test:integration
+
+# publicar no GitHub Pages (automático)
+git add -A && git commit -m "..." && git push origin main
+# → .github/workflows/deploy-pages.yml compila e publica em ~1 min
+```
+
+- O painel admin **não** vai para o GitHub Pages (precisa de servidor Node para as rotas `/api/admin/*` com a chave de serviço). Deploy em Vercel/Docker conforme `docs/DEPLOYMENT.md`.
+- Segredos nunca entram no repositório (`git add -A` ignora `node_modules`, builds, `site`, `artifacts`, `.env*`); senhas de teste ficam apenas no `.env.e2e.local` local.

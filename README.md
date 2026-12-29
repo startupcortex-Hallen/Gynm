@@ -98,7 +98,7 @@ npm run verify:prod                    # 7 verificações de ambiente de produç
 node scripts/verify-anatomy-viewer.mjs # 11 verificações WebGL do visualizador 3D
 ```
 
-Ver `docs/TESTING.md` para resultados, evidências e pendências conhecidas e `docs/PROJETO.md` para a visão completa dos fluxos, perfis, arquitetura e CRUD do projeto.
+Ver `docs/TESTING.md` para resultados, evidências e pendências conhecidas, `docs/PROJETO.md` para a visão completa dos fluxos, perfis, arquitetura e CRUD do projeto e `docs/TELAS-E-RECURSOS.md` para o inventário completo de telas e recursos (aluno, personal trainer e proprietária).
 
 ## Segurança e privacidade
 
