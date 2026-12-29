@@ -19,6 +19,7 @@
 | Logcat do app no emulador | sem `FATAL EXCEPTION` / erros JS | `adb logcat` |
 | Painel admin — aba Evolução do aluno (runtime) | 6/6 seções renderizadas | `node scripts/verify-admin-evolution.mjs` · `docs/evidence/evolution-09-admin-evolucao.png` |
 | Painel admin — modo noturno | texto dos painéis de gradiente `#F3F7EF` (login e início) | `docs/evidence/evolution-10-admin-inicio-noturno.png` |
+| CRUD completo do painel (aluno recém-criado, treino com 8 dias distintos 29/12/2026→05/01/2027, publicação v1/v2, atribuição, duplicar e excluir) | **25/25** | `node scripts/verify-crud-treinos.mjs` · `docs/evidence/crud-01..05` |
 
 
 

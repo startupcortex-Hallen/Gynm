@@ -27,7 +27,8 @@
     "test:e2e": "playwright test",
     "verify:prod": "node scripts/verify-production-env.mjs",
     "test:photos": "playwright test e2e/photos.spec.ts",
-    "verify:edge": "node scripts/verify-edge-function.mjs"
+    "verify:edge": "node scripts/verify-edge-function.mjs",
+    "test:crud": "node scripts/verify-crud-treinos.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",

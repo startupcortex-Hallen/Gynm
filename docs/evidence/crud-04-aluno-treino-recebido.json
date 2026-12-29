@@ -1,0 +1,79 @@
+{
+  "program": "CRUD 100% · 29/12 a 05/01 · 18h59",
+  "version": {
+    "version_no": 2,
+    "duration_weeks": 2,
+    "frequency_per_week": 4,
+    "estimated_duration_min": 50
+  },
+  "weeks": [
+    {
+      "week": 1,
+      "days": [
+        {
+          "date": "2026-12-29",
+          "title": "Peito e Tríceps",
+          "focus": "Peitoral, tríceps e ombros",
+          "exercises": 3,
+          "cardio": []
+        },
+        {
+          "date": "2026-12-30",
+          "title": "Costas e Bíceps",
+          "focus": "Dorsais, trapézio e bíceps",
+          "exercises": 3,
+          "cardio": []
+        },
+        {
+          "date": "2026-12-31",
+          "title": "Pernas Completo",
+          "focus": "Quadríceps, glúteos e panturrilhas",
+          "exercises": 3,
+          "cardio": []
+        },
+        {
+          "date": "2027-01-01",
+          "title": "Ombros e Core",
+          "focus": "Ombros, abdômen e estabilidade",
+          "exercises": 3,
+          "cardio": []
+        }
+      ]
+    },
+    {
+      "week": 2,
+      "days": [
+        {
+          "date": "2027-01-02",
+          "title": "Glúteos e Posterior",
+          "focus": "Posterior de coxa, glúteos e lombar",
+          "exercises": 3,
+          "cardio": []
+        },
+        {
+          "date": "2027-01-03",
+          "title": "Condicionamento e Core",
+          "focus": "Cardio Z2 + core",
+          "exercises": 2,
+          "cardio": [
+            "Cardio leve Z2"
+          ]
+        },
+        {
+          "date": "2027-01-04",
+          "title": "Full Body A",
+          "focus": "Corpo inteiro — força",
+          "exercises": 3,
+          "cardio": []
+        },
+        {
+          "date": "2027-01-05",
+          "title": "Full Body B",
+          "focus": "Corpo inteiro — volume e abdutores",
+          "exercises": 4,
+          "cardio": []
+        }
+      ]
+    }
+  ]
+}
