@@ -33,7 +33,8 @@
     "test:auth:admin": "node scripts/verify-admin-auth.mjs",
     "test:auth:app": "node scripts/verify-mobile-auth.mjs",
     "test:credentials": "node scripts/verify-credentials.mjs",
-    "test:credentials:ui": "node scripts/verify-credentials-ui.mjs"
+    "test:credentials:ui": "node scripts/verify-credentials-ui.mjs",
+    "test:code-flow": "node scripts/verify-code-flow.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",

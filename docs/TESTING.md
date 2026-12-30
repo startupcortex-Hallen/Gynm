@@ -1,5 +1,13 @@
 # Testes e evidências — LIMOVE
 
+## Rodada 30/12/2026 — Código de acesso (personal gera, aluno resgata e aparece na lista)
+
+Ajuste de fluxo: ao resgatar um código de acesso criado por um personal, o aluno passa a ser **vinculado automaticamente** ao personal criador (migration `0022_link_coach_on_assignment.sql` — trigger em `training_assignments`), aparecendo na lista **Alunos** do painel com nome, e-mail, treino atual e histórico; antes o código entregava o treino, mas o aluno não aparecia para o personal até a proprietária vincular manualmente.
+
+| Verificação | Resultado | Evidência |
+|---|---|---|
+| Fluxo completo: personal gera código (nome + número) → aluno novo resgata no app → treino ativo → vínculo automático → aluno visível no painel do personal → código listado como resgatado | **12/12** | `npm run test:code-flow` |
+
 ## Rodada 30/12/2026 — Teste da vida real (aluno novo → personal cria/edita → aluno recebe)
 
 Fluxo executado nas interfaces reais: aluno criado pelo app no emulador Android (sem treino) → proprietária cadastrou/verificou o CREF do personal (`treinador@vetor.test` · CREF 123456-G/SP) e vinculou o aluno → personal criou e publicou o treino com 3 dias em datas diferentes (30/12, 02/01, 05/01) e atribuiu ao aluno (política imediata) → aluno abriu Meu Treino no emulador e viu o treino, exercícios e "Prescrito por Treinador VETOR · CREF 123456-G/SP/SP" → personal editou o treino (títulos e datas remarcadas) e publicou novas versões → aluno atualizou Meu Treino e recebeu as novas datas/títulos, com notificação "Seu treino foi atualizado".
