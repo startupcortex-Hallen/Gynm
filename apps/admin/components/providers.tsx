@@ -8,6 +8,7 @@ import {
   applyThemeToDocument, getTheme, parseAppearancePreference, resolveColorMode, serializeAppearancePreference, storageKeyForUser,
   type AppearanceMode, type AppearancePreference, type ThemeId,
 } from '@vetor/design-tokens';
+import { authErrorMessage } from '@vetor/core';
 import type { AppRole, CoachPermissions, Profile, UserSettings } from '@vetor/core';
 import { AlertCircle, CheckCircle2, Info, Loader2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -75,8 +76,15 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
       setProfile(null); setRoles([]); setPermissions(null); setSettings(null); setNutritionistProfile(null); return;
     }
     try {
-      const [profileRes, rolesRes, permsRes, settingsRes, nutriRes] = await Promise.all([
-        supabase.from('profiles').select('*').eq('id', nextUser.id).maybeSingle(),
+      // Recém-criados (aluno/personal/nutricionista) têm o profile criado pelo trigger
+      // handle_new_user; tenta novamente algumas vezes para evitar corrida no 1º login.
+      const fetchProfile = () => supabase.from('profiles').select('*').eq('id', nextUser.id).maybeSingle();
+      let profileRes = await fetchProfile();
+      for (let attempt = 0; attempt < 3 && (profileRes.error || !profileRes.data); attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        profileRes = await fetchProfile();
+      }
+      const [rolesRes, permsRes, settingsRes, nutriRes] = await Promise.all([
         supabase.from('user_roles').select('role').eq('user_id', nextUser.id),
         supabase.from('coach_permissions').select('*').eq('user_id', nextUser.id).maybeSingle(),
         supabase.from('user_settings').select('*').eq('user_id', nextUser.id).maybeSingle(),
@@ -121,18 +129,19 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [loadContext]);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-    if (error) {
-      const message = error.message.toLowerCase().includes('invalid login') ? 'E-mail ou senha inválidos.' : error.message;
-      return { error: message };
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+      if (error || !data.session || !data.user) return { error: authErrorMessage(error, 'login') };
+      setUser(data.user);
+      await loadContext(data.user);
+      return { error: null };
+    } catch (error) {
+      return { error: authErrorMessage(error, 'login') };
     }
-    setUser(data.user ?? null);
-    await loadContext(data.user ?? null);
-    return { error: null };
   }, [loadContext]);
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
+    try { await supabase.auth.signOut(); } catch { /* sessão local é limpa de qualquer forma */ }
     setUser(null); setProfile(null); setRoles([]); setPermissions(null); setSettings(null); setNutritionistProfile(null);
   }, []);
 

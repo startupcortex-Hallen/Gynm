@@ -6,6 +6,7 @@ import { ArrowRight, BarChart3, Dumbbell, Eye, EyeOff, KeyRound, Loader2, LockKe
 import { Button, Field, Input, Notice } from '@/components/ui';
 import { useAuth, useTheme } from '@/components/providers';
 import { supabase } from '@/lib/supabase';
+import { authErrorMessage } from '@vetor/core';
 
 export default function LoginPage() {
   const { user, profile, loading, isStaff, signIn, signOut } = useAuth();
@@ -42,12 +43,14 @@ export default function LoginPage() {
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
           redirectTo: `${window.location.origin}/redefinir-senha`,
         });
-        if (resetError) setError('Não foi possível enviar o e-mail agora. Tente novamente em instantes.');
+        if (resetError) setError(authErrorMessage(resetError, 'reset'));
         else setResetSent(true);
         return;
       }
       const result = await signIn(email, password);
       if (result.error) setError(result.error);
+    } catch (e) {
+      setError(authErrorMessage(e, 'login'));
     } finally {
       setSubmitting(false);
     }

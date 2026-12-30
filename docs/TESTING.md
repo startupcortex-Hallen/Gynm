@@ -1,5 +1,29 @@
 # Testes e evidências — LIMOVE
 
+## Rodada 30/12/2026 — Correção do cadastro e login (todos os perfis)
+
+**Causa raiz encontrada:** o projeto Supabase estava com `mailer_autoconfirm = false` (confirmação de e-mail obrigatória). O `signUp` criava a conta sem devolver sessão (por isso não havia login automático) e o login seguinte falhava com `email_not_confirmed`; o app traduzia qualquer erro diferente de "invalid login" como "Não foi possível entrar, verifique sua conexão".
+
+**Correções aplicadas:**
+- Supabase Auth: `mailer_autoconfirm = true` (cadastro já devolve sessão e entra direto); conta pendente existente (`halen.dejesus@icloud.com`) confirmada sem recriar/duplicar; 41 contas preservadas, 0 não confirmadas.
+- `packages/core/src/auth.ts`: `authErrorMessage()` e `isDuplicateSignup()` centralizam a tradução de erros do GoTrue (credenciais inválidas, e-mail não confirmado, e-mail já cadastrado, senha fraca, rate limit, bloqueio, falha de rede, 5xx) e a detecção de cadastro duplicado.
+- App do aluno (`apps/mobile/src/providers.tsx`, `login.tsx`, `cadastro.tsx`): cadastro com sessão imediata e redirecionamento automático para anamnese/início (sem novo login), bloqueio de cadastro duplicado, `loadContext` com novas tentativas para o profile recém-criado, erros reais no login, tela de espera "Conta criada! Entrando…" e fallback de perfil com "Tentar novamente".
+- Painel (`apps/admin/components/providers.tsx`, `login/page.tsx`): mesmo mapeamento de erros e retry de profile para proprietária, personal trainer e nutricionista; logout tolerante a falha de rede; criação de contas pelo servidor continua com `email_confirm: true` (todos os papéis).
+- Testes unitários novos em `packages/core/tests/auth.test.ts`.
+
+| Verificação | Resultado | Evidência |
+|---|---|---|
+| Supabase Auth: `mailer_autoconfirm=true`, 0 contas pendentes | OK | `npm run test:auth` (19/19) |
+| Cadastro aluno via API: sessão imediata + profile + papel + e-mail confirmado | OK | `scripts/verify-auth.mts` |
+| Cadastro duplicado: bloqueado sem criar usuário extra | OK | `scripts/verify-auth.mts` |
+| Login/senha errada/refresh token/cadastro duplicado (aluno, proprietária, personal, nutricionista) | OK | `scripts/verify-auth.mts` |
+| App web (Playwright): cadastro → login automático → anamnese → início → reload/reabrir → logout → senha errada → login → duplicado | **12/12** | `scripts/verify-mobile-auth.mjs` · `docs/evidence/auth-01..04` |
+| Painel (Playwright): proprietária (login, reload, logout, senha errada), personal, nutricionista, bloqueio de aluno | **7/7** | `scripts/verify-admin-auth.mjs` |
+| Emulador Android (APK novo): cadastro → anamnese automática; fechar/reabrir → sessão mantida; login E2E → início; senha errada → mensagem correta | OK | `docs/evidence/auth-05-emulador-cadastro-auto-login.png` |
+| Typecheck + Vitest core (inclui 5 testes de auth) | 37/37 | `npm run typecheck` · `npm test` |
+
+
+
 ## Rodada 29/12/2026 — Evolução completa, remoção do mapa 3D e modo noturno
 
 | Verificação | Resultado | Evidência |

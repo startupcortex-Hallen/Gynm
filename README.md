@@ -141,6 +141,7 @@ Ver `docs/TESTING.md`, `docs/PROJETO.md`, `docs/TELAS-E-RECURSOS.md` e `docs/DEP
 - Códigos de treino: 12 caracteres aleatórios, hash HMAC-SHA-256, uso único, validade opcional, revogação, limite de tentativas, resgate transacional. Não são pagamento nem assinatura.
 - Fotos de evolução em bucket privado; fotos de alimentos/pratos em bucket público `nutrition-media` com escrita restrita à equipe de nutrição verificada.
 - Suspensão/arquivamento: RPC + bloqueio no Auth + guarda `is_active_user()` nas políticas.
+- Autenticação (todos os perfis): cadastro de aluno com login automático (`mailer_autoconfirm = true` no Supabase Auth); erros do GoTrue traduzidos por `authErrorMessage()` em `@vetor/core` para app e painel (proprietária, personal, nutricionista e aluno); cadastro duplicado bloqueado por e-mail; verificação em `scripts/verify-auth.mts`, `verify-mobile-auth.mjs` e `verify-admin-auth.mjs`.
 
 ## Licenças e atribuições
 

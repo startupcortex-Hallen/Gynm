@@ -28,7 +28,10 @@
     "verify:prod": "node scripts/verify-production-env.mjs",
     "test:photos": "playwright test e2e/photos.spec.ts",
     "verify:edge": "node scripts/verify-edge-function.mjs",
-    "test:crud": "node scripts/verify-crud-treinos.mjs"
+    "test:crud": "node scripts/verify-crud-treinos.mjs",
+    "test:auth": "tsx scripts/verify-auth.mts",
+    "test:auth:admin": "node scripts/verify-admin-auth.mjs",
+    "test:auth:app": "node scripts/verify-mobile-auth.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",

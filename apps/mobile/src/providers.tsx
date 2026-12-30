@@ -6,6 +6,7 @@ import {
   DEFAULT_APPEARANCE_PREFERENCE, THEMES, applyHighContrastTokens, getTheme, parseAppearancePreference, resolveColorMode, serializeAppearancePreference, storageKeyForUser, typography, spacing, radii,
   type AppearanceMode, type AppearancePreference, type ColorMode, type ThemeId, type ThemeTokens,
 } from '@vetor/design-tokens';
+import { authErrorMessage, isDuplicateSignup } from '@vetor/core';
 import type { AppRole, Anamnesis, CoachPermissions, Profile, UserSettings } from '@vetor/core';
 import { supabase } from './lib/supabase';
 
@@ -49,8 +50,15 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     const cached = await readCachedContext(nextUser.id);
     if (cached && mounted.current) { applyContext(cached); setProfileError(null); }
     try {
-      const [pRes, rRes, permRes, sRes] = await Promise.all([
-        supabase.from('profiles').select('*').eq('id', nextUser.id).maybeSingle(),
+      // Após cadastro/login o profile é criado pelo trigger handle_new_user; em
+      // conexões lentas pode levar alguns instantes — tenta novamente antes de falhar.
+      const fetchProfile = () => supabase.from('profiles').select('*').eq('id', nextUser.id).maybeSingle();
+      let pRes = await fetchProfile();
+      for (let attempt = 0; attempt < 3 && (pRes.error || !pRes.data); attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        pRes = await fetchProfile();
+      }
+      const [rRes, permRes, sRes] = await Promise.all([
         supabase.from('user_roles').select('role').eq('user_id', nextUser.id),
         supabase.from('coach_permissions').select('*').eq('user_id', nextUser.id).maybeSingle(),
         supabase.from('user_settings').select('*').eq('user_id', nextUser.id).maybeSingle(),
@@ -109,16 +117,27 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [loadContext]);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-    if (error) return error.message.toLowerCase().includes('invalid login') ? 'E-mail ou senha inválidos.' : 'Não foi possível entrar. Verifique sua conexão.';
-    setUser(data.user ?? null); await loadContext(data.user ?? null); return null;
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+      if (error || !data.session || !data.user) return authErrorMessage(error, 'login');
+      setUser(data.user); await loadContext(data.user); return null;
+    } catch (error) {
+      return authErrorMessage(error, 'login');
+    }
   }, [loadContext]);
 
   const signUp = useCallback(async (email: string, password: string, fullName: string) => {
-    const { data, error } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { full_name: fullName.trim() } } });
-    if (error) return error.message.toLowerCase().includes('already') ? 'Já existe uma conta com este e-mail.' : error.message;
-    if (!data.session) return 'Conta criada! Confirme seu e-mail para entrar.';
-    setUser(data.session.user); await loadContext(data.session.user); return null;
+    try {
+      const { data, error } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { full_name: fullName.trim() } } });
+      if (error) return authErrorMessage(error, 'signup');
+      if (!data.user || isDuplicateSignup(data.user)) return 'Já existe uma conta com este e-mail. Faça login ou recupere a senha.';
+      // Com a confirmação de e-mail desativada no projeto, o Supabase já devolve a
+      // sessão e o usuário entra direto (sem precisar fazer login novamente).
+      if (!data.session) return 'Conta criada! Confirme seu e-mail para entrar.';
+      setUser(data.session.user); await loadContext(data.session.user); return null;
+    } catch (error) {
+      return authErrorMessage(error, 'signup');
+    }
   }, [loadContext]);
 
   const signOut = useCallback(async () => {

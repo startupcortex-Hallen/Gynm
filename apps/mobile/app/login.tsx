@@ -6,9 +6,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth, useTheme, FONT_NAMES } from '@/providers';
 import { AlertBanner, Button, Field, IconButton, Input } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
+import { authErrorMessage } from '@vetor/core';
 
 export default function LoginScreen() {
-  const { signIn, user, profile, roles, loading } = useAuth(); const { tokens: t, space, radius, isDark, toggleDarkMode } = useTheme(); const router = useRouter();
+  const { signIn, user, profile, roles, loading, profileError, refresh } = useAuth(); const { tokens: t, space, radius, isDark, toggleDarkMode } = useTheme(); const router = useRouter();
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [show, setShow] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
@@ -24,8 +25,10 @@ export default function LoginScreen() {
   };
   const forgot = async () => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('Digite seu e-mail acima para recuperar a senha.'); return; }
-    const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: 'vetor://login' });
-    if (e) setError('Não foi possível enviar o e-mail agora.'); else Alert.alert('Verifique seu e-mail', 'Se este e-mail estiver cadastrado, enviaremos um link seguro para redefinir a senha.');
+    try {
+      const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: 'vetor://login' });
+      if (e) setError(authErrorMessage(e, 'reset')); else Alert.alert('Verifique seu e-mail', 'Se este e-mail estiver cadastrado, enviaremos um link seguro para redefinir a senha.');
+    } catch (e) { setError(authErrorMessage(e, 'reset')); }
   };
 
   return (
@@ -48,6 +51,7 @@ export default function LoginScreen() {
 
           <View style={{ backgroundColor: t.cardBackground, borderColor: t.cardBorder, borderWidth: 1, borderRadius: radius.xl, padding: space.lg, gap: space.md, shadowColor: t.shadow, shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 4 }}>
             {error ? <AlertBanner tone="error">{error}</AlertBanner> : null}
+            {user && !profile && profileError ? <><AlertBanner tone="warning">{profileError}</AlertBanner><Button title="Tentar carregar meu perfil" variant="secondary" onPress={() => void refresh()} full /></> : null}
             <Field label="E-mail" error={errors.email}>
               <Input value={email} onChangeText={(v) => { setEmail(v); setErrors((p) => ({ ...p, email: undefined })); }} placeholder="voce@exemplo.com" autoCapitalize="none" keyboardType="email-address" autoComplete="email" invalid={Boolean(errors.email)} />
             </Field>
