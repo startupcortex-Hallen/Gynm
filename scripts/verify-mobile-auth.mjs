@@ -36,9 +36,9 @@ try {
   await page.getByPlaceholder('Repita a senha').fill(password);
   await page.getByRole('button', { name: 'Criar minha conta' }).click();
 
-  // 2) Login automático: deve cair direto na configuração inicial (sem tela de login)
-  await page.getByText('CONFIGURAÇÃO INICIAL').waitFor({ timeout: 30000 });
-  check('App: cadastro autentica automaticamente e abre a configuração inicial', page.url().includes('/onboarding') || (await page.getByText('CONFIGURAÇÃO INICIAL').count()) > 0, page.url());
+  // 2) Login automático: cadastro cai direto na tela principal (sem anamnese obrigatória)
+  await page.getByText('Acesso rápido').first().waitFor({ timeout: 30000 });
+  check('App: cadastro autentica automaticamente e abre a tela principal (Início) sem anamnese obrigatória', page.url().includes('/inicio'), page.url());
   const { data: { users } } = await svc.auth.admin.listUsers({ page: 1, perPage: 1000 });
   const created = users.find((u) => u.email === email);
   newUserId = created?.id ?? null;
@@ -47,22 +47,17 @@ try {
 
   // 3) Persistência: recarregar mantém a sessão (equivalente a reabrir)
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.getByText('CONFIGURAÇÃO INICIAL').waitFor({ timeout: 30000 });
+  await page.getByText('Acesso rápido').first().waitFor({ timeout: 30000 });
   check('App: sessão persiste após recarregar/reabrir (continua logado)', !page.url().includes('/login'));
 
-  // 4) Completa a anamnese inicial e chega na tela principal
-  await page.getByText('Ganho de massa muscular').first().click();
-  await page.getByRole('button', { name: 'Continuar' }).click();
-  await page.getByText(/Iniciante/).first().click();
-  await page.getByRole('button', { name: 'Continuar' }).click();
-  await page.getByText('Academia completa').first().click();
-  await page.getByRole('button', { name: 'Continuar' }).click();
-  await page.getByRole('button', { name: 'Concluir e começar' }).click();
+  // 4) Anamnese continua disponível como opção (Perfil > Editar anamnese), sem travar o cadastro
+  await page.goto(`${BASE}/perfil`, { waitUntil: 'domcontentloaded' });
+  await page.getByText('Editar anamnese').first().click();
+  await page.getByText('EDITAR ANAMNESE').waitFor({ timeout: 30000 });
+  await page.waitForTimeout(400);
+  check('App: anamnese permanece disponível como opção no Perfil', (await page.getByText('EDITAR ANAMNESE').count()) > 0 && page.url().includes('edit=1'), page.url());
+  await page.goto(`${BASE}/inicio`, { waitUntil: 'domcontentloaded' });
   await page.getByText('Acesso rápido').first().waitFor({ timeout: 30000 });
-  check('App: após concluir a anamnese vai para a tela principal (Início)', page.url().includes('/inicio'), page.url());
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.getByText('Acesso rápido').first().waitFor({ timeout: 30000 });
-  check('App: reabrir na tela principal mantém o login', !page.url().includes('/login'));
   await shot('auth-02-login-persistente-inicio.png');
 
   // 5) Logout

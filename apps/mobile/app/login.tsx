@@ -15,7 +15,7 @@ export default function LoginScreen() {
 
   useEffect(() => {
     if (loading || !user) return;
-    if (roles.includes('student')) router.replace(profile?.onboarding_completed ? '/(tabs)/inicio' : '/onboarding');
+    if (roles.includes('student')) router.replace('/(tabs)/inicio');
     else if (profile) router.replace('/');
   }, [loading, user, profile, roles, router]);
 

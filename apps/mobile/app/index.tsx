@@ -26,6 +26,5 @@ export default function Index() {
       <EmptyState icon="shield-outline" title={profile.status === 'suspended' ? 'Conta suspensa' : 'Conta arquivada'} description={profile.suspension_reason || 'Sua conta não está ativa. Fale com a proprietária ou seu treinador para regularizar o acesso.'} action={<Button title="Sair" variant="secondary" onPress={() => void signOut()} />} />
     </View>
   );
-  if (!profile.onboarding_completed) return <Redirect href="/onboarding" />;
   return <Redirect href="/(tabs)/inicio" />;
 }

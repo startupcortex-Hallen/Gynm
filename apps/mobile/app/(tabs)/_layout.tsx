@@ -58,7 +58,6 @@ export default function TabsLayout() {
   if (!profile) return <View style={{ flex: 1, backgroundColor: t.background }} />;
   if (!roles.includes('student')) return <Redirect href="/" />;
   if (profile.status !== 'active') return <Redirect href="/" />;
-  if (!profile.onboarding_completed) return <Redirect href="/onboarding" />;
 
   return (
     <Tabs backBehavior="history" screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: t.background } }} tabBar={(props) => {

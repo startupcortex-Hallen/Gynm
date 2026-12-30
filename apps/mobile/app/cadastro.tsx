@@ -8,7 +8,8 @@ import { AlertBanner, Button, Field, Header, Input } from '@/components/ui';
 
 export default function SignUpScreen() {
   const { signUp, user, profile, profileError, refresh } = useAuth(); const { tokens: t, space, radius } = useTheme(); const router = useRouter();
-  useEffect(() => { if (user && profile) router.replace(profile.onboarding_completed ? '/(tabs)/inicio' : '/onboarding'); }, [user, profile, router]);
+  // O cadastro leva direto para a tela principal; a anamnese é opcional (Perfil > Editar anamnese).
+  useEffect(() => { if (user && profile) router.replace('/(tabs)/inicio'); }, [user, profile, router]);
   const [fullName, setFullName] = useState(''); const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [confirm, setConfirm] = useState(''); const [show, setShow] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null); const [info, setInfo] = useState<string | null>(null); const [errors, setErrors] = useState<Record<string, string | undefined>>({});
 
   const submit = async () => {
@@ -23,7 +24,7 @@ export default function SignUpScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: t.background }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg }} keyboardShouldPersistTaps="handled">
-          <Header title="Criar sua conta" subtitle="Leva menos de um minuto. Depois você completa sua anamnese." onBack={() => router.back()} />
+          <Header title="Criar sua conta" subtitle="Leva menos de um minuto." onBack={() => router.back()} />
           <View style={{ backgroundColor: t.cardBackground, borderColor: t.cardBorder, borderWidth: 1, borderRadius: radius.xl, padding: space.lg, gap: space.md }}>
             {error ? <AlertBanner tone="error">{error}</AlertBanner> : null}
             {user && !profile ? (
