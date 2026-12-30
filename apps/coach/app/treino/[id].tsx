@@ -32,17 +32,23 @@ function Chip({ label, active, onPress, disabled }: { label: string; active: boo
   );
 }
 
-function NumInput({ label, value, onChange, width, min = 0, max = 999, editable = true }: { label?: string; value: number; onChange: (n: number) => void; width?: number; min?: number; max?: number; editable?: boolean }) {
+function NumInput({ label, value, onChange, width, min = 0, max = 999, editable = true, commitOnBlur = false }: { label?: string; value: number; onChange: (n: number) => void; width?: number; min?: number; max?: number; editable?: boolean; commitOnBlur?: boolean }) {
   const { tokens: t, radius } = useTheme();
   const [text, setText] = useState(String(value));
   useEffect(() => { setText(String(value)); }, [value]);
+  const commit = (raw: string) => {
+    const digits = raw.replace(/[^0-9]/g, '');
+    if (digits === '') return;
+    const n = Math.max(min, Math.min(max, Number(digits)));
+    if (n !== value) onChange(n);
+  };
   return (
     <View style={{ gap: 4, width }}>
       {label ? <Text numberOfLines={1} style={{ fontFamily: FONT_NAMES.semibold, fontSize: 11, color: t.textSecondary }}>{label}</Text> : null}
       <TextInput
         value={text} editable={editable} keyboardType="number-pad" maxLength={4}
-        onChangeText={(v) => { const digits = v.replace(/[^0-9]/g, ''); setText(digits); if (digits !== '') { const n = Math.max(min, Math.min(max, Number(digits))); if (n !== value) onChange(n); } }}
-        onBlur={() => setText(String(value))}
+        onChangeText={(v) => { const digits = v.replace(/[^0-9]/g, ''); setText(digits); if (!commitOnBlur) commit(digits); }}
+        onBlur={() => { if (commitOnBlur) commit(text); setText(String(value)); }}
         style={{ minHeight: 42, borderRadius: radius.sm, borderWidth: 1.5, borderColor: t.inputBorder, backgroundColor: editable ? t.inputBackground : t.surfaceVariant, color: t.textPrimary, textAlign: 'center', fontFamily: FONT_NAMES.bold, fontSize: 14, paddingHorizontal: 6 }}
       />
     </View>
@@ -85,7 +91,7 @@ function ExercisePickerModal({ visible, query, onQueryChange, catalog, onSelect,
           <View style={{ paddingHorizontal: space.lg, paddingVertical: 12 }}>
             <Input value={query} onChangeText={onQueryChange} placeholder="Buscar exercício pelo nome" autoCapitalize="none" autoFocus />
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: 32, gap: 8 }}>
+          <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: 32, gap: 8 }}>
             {filtered.map((e) => (
               <Pressable key={e.id} onPress={() => onSelect(e)} accessibilityRole="button" accessibilityLabel={`Adicionar exercício ${e.name}`} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.cardBackground, borderWidth: 1, borderColor: t.cardBorder }, pressed && { opacity: 0.8 }]}>
                 <Ionicons name="barbell-outline" size={18} color={t.primary} />
@@ -300,8 +306,9 @@ export default function ProgramEditorScreen() {
   };
 
   const changeDuration = (n: number) => {
-    setPayload((prev) => { if (!prev) return prev; const next = ensureWeeks({ ...prev, duration_weeks: n }); return next; });
-    setSelectedWeek((prev) => Math.min(prev, Math.max(0, n - 1)));
+    const weeks = Math.max(1, Math.min(52, n));
+    setPayload((prev) => (prev ? ensureWeeks({ ...prev, duration_weeks: weeks }) : prev));
+    setSelectedWeek((prev) => Math.min(prev, Math.max(0, weeks - 1)));
   };
 
   const addWeek = () => {
@@ -440,7 +447,7 @@ export default function ProgramEditorScreen() {
                 </View>
               </Field>
               <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
-                <NumInput label="Semanas" value={payload.duration_weeks ?? payload.microcycles.length} min={1} max={52} width={92} editable={editable} onChange={changeDuration} />
+                <NumInput label="Semanas" value={payload.duration_weeks ?? payload.microcycles.length} min={1} max={52} width={92} editable={editable} commitOnBlur onChange={changeDuration} />
                 <NumInput label="Frequência / semana" value={payload.frequency_per_week ?? 3} min={1} max={7} width={120} editable={editable} onChange={(n) => patchPayload({ frequency_per_week: n })} />
                 <NumInput label="Duração sessão (min)" value={payload.estimated_duration_min ?? 50} min={10} max={240} width={132} editable={editable} onChange={(n) => patchPayload({ estimated_duration_min: n })} />
               </View>

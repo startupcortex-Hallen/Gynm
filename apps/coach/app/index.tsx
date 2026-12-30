@@ -16,6 +16,11 @@ export default function Index() {
       {profileError ? <EmptyState icon="cloud-offline-outline" title="Não foi possível carregar seu perfil" description={profileError} action={<View style={{ gap: 8 }}><Button title="Tentar novamente" onPress={() => void refresh()} /><Button title="Sair" variant="ghost" onPress={() => void signOut()} /></View>} /> : <ActivityIndicator color={t.primary} />}
     </View>
   );
+  if (profile.status !== 'active') return (
+    <View style={{ flex: 1, backgroundColor: t.background, padding: space.xl, justifyContent: 'center' }}>
+      <EmptyState icon="shield-outline" title={profile.status === 'suspended' ? 'Conta suspensa' : 'Conta arquivada'} description={profile.suspension_reason || 'Sua conta não está ativa. Fale com a proprietária para regularizar o acesso.'} action={<Button title="Sair" variant="secondary" onPress={() => void signOut()} />} />
+    </View>
+  );
   if (!roles.includes('coach')) {
     const isStudent = roles.includes('student');
     return (

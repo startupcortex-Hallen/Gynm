@@ -1,6 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type StyleProp, type TextStyle, type ViewStyle, type TextInputProps } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type StyleProp, type TextStyle, type ViewStyle, type TextInputProps } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, FONT_NAMES } from '@/providers';
 import { mediaUrl } from '@/lib/supabase';
@@ -98,11 +98,19 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
 
 export function Field({ label, hint, error, children }: { label?: string; hint?: string; error?: string | null; children: React.ReactNode }) {
   const { t } = useTheme();
+  const labelled = label ? React.Children.map(children, (child) => {
+    if (!React.isValidElement(child) || child.type !== Input) return child;
+    const props = child.props as { accessibilityLabel?: string; accessibilityHint?: string };
+    return React.cloneElement(child as React.ReactElement<{ accessibilityLabel?: string; accessibilityHint?: string }>, {
+      accessibilityLabel: props.accessibilityLabel ?? label,
+      accessibilityHint: props.accessibilityHint ?? (error || hint || undefined),
+    });
+  }) : children;
   return (
     <View style={{ gap: 6 }}>
       {label ? <Text style={{ fontFamily: FONT_NAMES.semibold, fontSize: 13, color: t.textSecondary }}>{label}</Text> : null}
-      {children}
-      {error ? <Text style={{ fontFamily: FONT_NAMES.semibold, fontSize: 12, color: t.error }}>{error}</Text> : hint ? <Text style={{ fontFamily: FONT_NAMES.regular, fontSize: 12, color: t.textMuted }}>{hint}</Text> : null}
+      {labelled}
+      {error ? <Text accessibilityRole="alert" style={{ fontFamily: FONT_NAMES.semibold, fontSize: 12, color: t.error }}>{error}</Text> : hint ? <Text style={{ fontFamily: FONT_NAMES.regular, fontSize: 12, color: t.textMuted }}>{hint}</Text> : null}
     </View>
   );
 }
@@ -180,6 +188,30 @@ export function SectionTitle({ title, actionLabel, onAction }: { title: string; 
 }
 
 export function Divider() { const { t } = useTheme(); return <View style={{ height: 1, backgroundColor: t.divider }} />; }
+
+// Folha inferior (bottom sheet) com altura definida: cabeçalho e rodapé ficam fixos
+// e somente o conteúdo entre eles rola; o rodapé respeita a área segura do aparelho.
+export function Sheet({ visible, title, subtitle, onClose, children, footer }: { visible: boolean; title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode }) {
+  const { tokens: t, radius, space } = useTheme();
+  const insets = useSafeAreaInsets();
+  const [overlayH, setOverlayH] = React.useState(0);
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }} onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h > 0 && h !== overlayH) setOverlayH(h); }}>
+          <View style={{ backgroundColor: t.background, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, height: overlayH > 0 ? Math.round(overlayH * 0.92) : '92%', maxHeight: '92%', borderWidth: 1, borderColor: t.border, overflow: 'hidden' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: t.divider }}>
+              <View style={{ flex: 1 }}><Text style={{ fontFamily: FONT_NAMES.displayBold, fontSize: 18, color: t.textPrimary }}>{title}</Text>{subtitle ? <Text style={{ fontFamily: FONT_NAMES.regular, fontSize: 12.5, lineHeight: 18, color: t.textSecondary, marginTop: 2 }}>{subtitle}</Text> : null}</View>
+              <IconButton icon="close" label="Fechar" onPress={onClose} />
+            </View>
+            <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 28 }} showsVerticalScrollIndicator={false}>{children}</ScrollView>
+            {footer ? <View style={{ paddingHorizontal: space.lg, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12), borderTopWidth: 1, borderTopColor: t.divider, backgroundColor: t.background }}>{footer}</View> : null}
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
 
 export function AlertBanner({ tone = 'info', children }: { tone?: 'info' | 'success' | 'warning' | 'error'; children: React.ReactNode }) {
   const { t, radius } = useTheme();

@@ -1,9 +1,9 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, Share, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth, useTheme, FONT_NAMES } from '@/providers';
-import { AlertBanner, Badge, Button, Card, EmptyState, Field, Header, IconButton, Input, Screen, SectionTitle, Skeleton } from '@/components/ui';
+import { AlertBanner, Badge, Button, Card, EmptyState, Field, Header, IconButton, Input, Screen, SectionTitle, Sheet, Skeleton } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { formatDate, formatDateTime, formatTrainingCode, isoToday, uuid } from '@/lib/helpers';
 
@@ -20,24 +20,6 @@ const CODE_STATUS: Record<string, { label: string; tone: 'success' | 'info' | 'w
 function errMsg(e: unknown, fallback: string): string {
   if (e && typeof e === 'object' && 'message' in e && typeof (e as { message?: unknown }).message === 'string') return (e as { message: string }).message;
   return e instanceof Error ? e.message : fallback;
-}
-
-function ModalShell({ visible, title, subtitle, onClose, children, footer }: { visible: boolean; title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode }) {
-  const { tokens: t, radius, space } = useTheme();
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
-        <View style={{ backgroundColor: t.background, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, maxHeight: '92%', borderWidth: 1, borderColor: t.border }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: t.divider }}>
-            <View style={{ flex: 1 }}><Text style={{ fontFamily: FONT_NAMES.displayBold, fontSize: 18, color: t.textPrimary }}>{title}</Text>{subtitle ? <Text style={{ fontFamily: FONT_NAMES.regular, fontSize: 12.5, lineHeight: 18, color: t.textSecondary, marginTop: 2 }}>{subtitle}</Text> : null}</View>
-            <IconButton icon="close" label="Fechar" onPress={onClose} />
-          </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 28 }} showsVerticalScrollIndicator={false}>{children}</ScrollView>
-          {footer ? <View style={{ padding: space.lg, paddingTop: 12, borderTopWidth: 1, borderTopColor: t.divider }}>{footer}</View> : null}
-        </View>
-      </View>
-    </Modal>
-  );
 }
 
 export default function CodesScreen() {
@@ -214,7 +196,7 @@ export default function CodesScreen() {
         );
       })}
 
-      <ModalShell visible={createOpen} title={bound ? 'Gerar código para atribuição' : 'Atribuir e gerar código'} subtitle="O código completo é exibido apenas uma vez. O servidor guarda somente um hash." onClose={() => { if (!busy) setCreateOpen(false); }}
+      <Sheet visible={createOpen} title={bound ? 'Gerar código para atribuição' : 'Atribuir e gerar código'} subtitle="O código completo é exibido apenas uma vez. O servidor guarda somente um hash." onClose={() => { if (!busy) setCreateOpen(false); }}
         footer={<View style={{ gap: 8 }}>{formError ? <AlertBanner tone="error">{formError}</AlertBanner> : null}<Button title="Gerar código" icon="key-outline" full loading={busy} disabled={busy} onPress={() => void generate()} /></View>}>
         {!bound ? (
           <>
@@ -250,9 +232,9 @@ export default function CodesScreen() {
           </View>
         </Field>
         <Field label="Nota interna (opcional)"><Input value={note} onChangeText={setNote} placeholder="Ex.: aluno iniciando na próxima segunda" /></Field>
-      </ModalShell>
+      </Sheet>
 
-      <ModalShell visible={generated !== null} title="Código gerado" subtitle="Copie ou compartilhe a mensagem de entrega com o aluno agora. Por segurança, o código completo não será exibido novamente." onClose={() => setGenerated(null)}
+      <Sheet visible={generated !== null} title="Código gerado" subtitle="Copie ou compartilhe a mensagem de entrega com o aluno agora. Por segurança, o código completo não será exibido novamente." onClose={() => setGenerated(null)}
         footer={<View style={{ gap: 8 }}><Button title="Compartilhar mensagem de entrega" icon="share-outline" full onPress={() => void shareMessage()} /><Button title="Concluir" variant="secondary" full onPress={() => setGenerated(null)} /></View>}>
         {generated ? (
           <>
@@ -265,7 +247,7 @@ export default function CodesScreen() {
             <AlertBanner tone="info">O aluno deve entrar no app LIMOVE com e-mail e senha, abrir "Tenho um código de treino" e informar nome, número e este código.</AlertBanner>
           </>
         ) : null}
-      </ModalShell>
+      </Sheet>
 
       {confirm ? (
         <Modal visible transparent animationType="fade" onRequestClose={() => setConfirm(null)}>

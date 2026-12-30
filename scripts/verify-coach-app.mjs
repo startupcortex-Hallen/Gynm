@@ -16,6 +16,7 @@ const svc = createClient(url, service, { auth: { persistSession: false, autoRefr
 const stamp = Date.now();
 const programName = `Treino Coach App ${stamp}`;
 let createdProgramId = null;
+let createdAssessmentId = null;
 let failures = 0;
 function check(label, ok, detail = '') { console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? ` — ${detail}` : ''}`); if (!ok) failures += 1; }
 
@@ -64,17 +65,68 @@ try {
   await studentCards.first().waitFor();
   await shot('coach-03-alunos.png');
 
-  // 4) Ficha do aluno
+  // 4) Ficha do aluno: treino atual (estrutura + ações), execução e avaliações físicas (criar/editar)
   await studentCards.first().click();
   await page.getByText('Ficha e acompanhamento').waitFor({ timeout: 30000 });
-  check('Aluno: ficha abre com dados, treinos e avaliações', (await page.getByText('Treinos', { exact: true }).count()) > 0 && (await page.getByText('Avaliações físicas').count()) > 0, page.url());
+  const studentIdFromUrl = page.url().split('/aluno/')[1]?.split(/[?#]/)[0] ?? null;
+  await page.getByText('Treino do aluno', { exact: true }).waitFor({ timeout: 15000 });
+  check('Aluno: ficha mostra treino do aluno, execução dos treinos e avaliações físicas', (await page.getByText('Execução dos treinos').count()) > 0 && (await page.getByText('Avaliações físicas').count()) > 0, page.url());
+  const hasActiveAssignment = (await page.getByRole('button', { name: 'Editar atribuição' }).count()) > 0;
+  if (hasActiveAssignment) {
+    check('Aluno: treino ativo tem ações de editar treino, editar atribuição, pausar e revogar', (await page.getByRole('button', { name: /Editar treino|Ver treino/ }).count()) > 0 && (await page.getByRole('button', { name: /Pausar|Retomar/ }).count()) > 0 && (await page.getByRole('button', { name: 'Revogar acesso' }).count()) > 0);
+    check('Aluno: estrutura do treino ativo é exibida (semana/dias)', (await page.getByText(/Semana \d+/).count()) > 0 && (await page.getByText(/Sem dias nesta semana|Sem exercícios neste dia|desc\./).count()) > 0);
+  } else {
+    check('Aluno: sem treino ativo exibe estado vazio com atalho para Treinos', (await page.getByText('Nenhum treino ativo').count()) > 0);
+  }
+  await page.getByText('Execução dos treinos', { exact: true }).scrollIntoViewIfNeeded();
+  check('Aluno: seção de execução mostra resumo de sessões do aluno', (await page.getByText('Concluídos', { exact: true }).count()) > 0 && (await page.getByText('Último treino', { exact: true }).count()) > 0);
+
+  // 4.1) Avaliação física: o personal cria a avaliação do aluno e edita
+  const newAssessmentButtons = page.getByRole('button', { name: 'Nova avaliação' });
+  if ((await newAssessmentButtons.count()) > 0) {
+    const today = new Date(); const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    await newAssessmentButtons.first().scrollIntoViewIfNeeded();
+    await newAssessmentButtons.first().click();
+    await page.getByText('Registro profissional do aluno', { exact: false }).first().waitFor({ timeout: 15000 });
+    await page.getByLabel('Data da avaliação').fill(iso);
+    await page.getByLabel('Peso (kg)').fill('82.5');
+    await page.getByLabel('Gordura (%)').fill('22');
+    await page.getByLabel('Cintura').fill('86');
+    await page.getByLabel('Notas visíveis ao aluno').fill('Avaliação criada pelo personal no teste');
+    await page.getByRole('button', { name: 'Salvar avaliação', exact: true }).click();
+    await page.getByText('Avaliação registrada para o aluno.').waitFor({ timeout: 20000 });
+    await page.getByText('82,5 kg').first().waitFor({ timeout: 10000 });
+    check('Avaliação: personal cria avaliação física do aluno (peso, gordura, cintura)', true);
+    if (studentIdFromUrl) {
+      const { data: rows } = await svc.from('body_measurements').select('id, weight_kg, body_fat_pct, waist_cm, source, professional_name, edit_history').eq('student_id', studentIdFromUrl).order('created_at', { ascending: false }).limit(1);
+      createdAssessmentId = rows?.[0]?.id ?? null;
+      check('Banco: avaliação salva como profissional com os valores informados', rows?.[0]?.weight_kg === 82.5 && rows?.[0]?.body_fat_pct === 22 && rows?.[0]?.waist_cm === 86 && rows?.[0]?.source === 'professional', JSON.stringify(rows?.[0]?.id));
+    }
+    // Editar a avaliação recém-criada (identificada pelo cartão com 82,5 kg)
+    const weightBadge = page.getByText('82,5 kg', { exact: true }).first();
+    const card = weightBadge.locator('xpath=ancestor::*[.//button[@aria-label="Editar avaliação"]][1]');
+    await card.getByRole('button', { name: 'Editar avaliação' }).click();
+    await page.getByText('Registro profissional do aluno', { exact: false }).first().waitFor({ timeout: 15000 });
+    await page.getByLabel('Peso (kg)').fill('83');
+    await page.getByRole('button', { name: 'Salvar avaliação', exact: true }).click();
+    await page.getByText('Avaliação atualizada.').waitFor({ timeout: 20000 });
+    await page.getByText('83 kg').first().waitFor({ timeout: 10000 });
+    check('Avaliação: personal edita a avaliação do aluno (antes e depois)', true);
+    if (createdAssessmentId) {
+      const { data: row } = await svc.from('body_measurements').select('weight_kg, edit_history').eq('id', createdAssessmentId).maybeSingle();
+      const history = Array.isArray(row?.edit_history) ? row.edit_history : [];
+      check('Banco: edição da avaliação persistida com histórico (criada + editada)', row?.weight_kg === 83 && history.length >= 2, JSON.stringify({ peso: row?.weight_kg, historico: history.length }));
+    }
+  } else {
+    check('Avaliação: treinador sem permissão "Ver progresso" não vê o botão de nova avaliação', (await page.getByText('Ver progresso', { exact: false }).count()) > 0);
+  }
   await page.waitForTimeout(500);
   await shot('coach-04-aluno.png');
 
   // 5) Treinos: criar novo planejamento
   await page.goto(`${BASE}/treinos`, { waitUntil: 'domcontentloaded' });
   await page.getByText('Planejamentos de força e condicionamento').waitFor({ timeout: 30000 });
-  await page.getByRole('button', { name: 'Novo treino' }).click();
+  await page.getByRole('button', { name: 'Novo treino', exact: true }).click();
   await page.getByText('Editar treino').waitFor({ timeout: 30000 });
   createdProgramId = page.url().split('/treino/')[1]?.split(/[?#]/)[0] ?? null;
   check('Treinos: novo treino abre o editor em modo edição', Boolean(createdProgramId), createdProgramId ?? page.url());
@@ -140,6 +192,21 @@ try {
     await page.getByRole('button', { name: 'Atribuir e gerar código' }).click();
     await page.getByText('O código completo é exibido apenas uma vez', { exact: false }).first().waitFor({ timeout: 15000 });
     check('Códigos: modal de geração abre com campos obrigatórios', (await page.getByText('Nome do aluno que vai receber o código').count()) > 0 && (await page.getByText('Número do aluno (com DDD)').count()) > 0);
+    // O botão de ação fica fixo no rodapé (visível sem rolar), e o miolo do modal é rolável.
+    await page.waitForFunction(() => {
+      const b = Array.from(document.querySelectorAll('button')).find((x) => x.getAttribute('aria-label') === 'Gerar código');
+      if (!b) return false; const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight + 1;
+    }, null, { timeout: 6000 }).catch(() => {});
+    const generateBox = await page.getByRole('button', { name: 'Gerar código', exact: true }).boundingBox();
+    check('Códigos: rodapé com "Gerar código" fica fixo e visível na janela', Boolean(generateBox && generateBox.y >= 0 && generateBox.y + generateBox.height <= 844), JSON.stringify(generateBox));
+    const modalScroll = await page.evaluate(() => {
+      const nodes = Array.from(document.querySelectorAll('div'));
+      const scroller = nodes.find((el) => el.scrollHeight > el.clientHeight + 20 && el.clientHeight > 150 && el.clientHeight < window.innerHeight);
+      if (!scroller) return { scrollable: false };
+      const before = scroller.scrollTop; scroller.scrollTop = 400; const after = scroller.scrollTop;
+      return { scrollable: after > before, clientHeight: scroller.clientHeight, scrollHeight: scroller.scrollHeight };
+    });
+    check('Códigos: miolo do modal tem rolagem própria', modalScroll.scrollable, JSON.stringify(modalScroll));
     await page.getByRole('button', { name: 'Fechar' }).click();
   } else {
     check('Códigos: permissão de códigos não liberada para o treinador', true);
@@ -177,8 +244,12 @@ try {
   try {
     if (createdProgramId) {
       await svc.from('training_assignments').delete().eq('program_id', createdProgramId);
-      await svc.from('workout_programs').delete().eq('id', createdProgramId);
-      console.log('Limpeza: treino de teste removido.');
+      const del = await svc.from('workout_programs').delete().eq('id', createdProgramId);
+      console.log(del.error ? `Limpeza do treino falhou: ${del.error.message}` : 'Limpeza: treino de teste removido.');
+    }
+    if (createdAssessmentId) {
+      const del = await svc.from('body_measurements').delete().eq('id', createdAssessmentId);
+      console.log(del.error ? `Limpeza da avaliação falhou: ${del.error.message}` : 'Limpeza: avaliação de teste removida.');
     }
   } catch (e) { console.error('Limpeza falhou:', e instanceof Error ? e.message : e); }
   await browser.close();
