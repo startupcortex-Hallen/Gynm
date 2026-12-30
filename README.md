@@ -11,6 +11,12 @@ Plataforma para acompanhamento profissional de treino e nutrição por assinatur
   - **Evolução completa**: avaliações corporais com data/hora/profissional responsável, medidas, composição corporal, linha do tempo, gráficos com período, fases de treinamento (Bulking, Cutting, Manutenção, Recomposição, Condicionamento, personalizada), metas com histórico e fotografias privadas vinculadas à avaliação com comparação lado a lado.
   - **Nutrição**: dieta atual publicada pela nutricionista (nome, registro profissional, objetivo e período), resumo nutricional por dia (calorias, proteínas, carboidratos, gorduras e fibras), dias do plano, refeições com apresentação própria (horário, ícone, fotografia do prato), alimentos com fotografia real, quantidade/unidade e valores calculados, orientações, marcação de refeições realizadas e histórico.
   - **Assinatura**: status do plano, recursos liberados, planos ativos, checkout InfinitePay, verificação de pagamento pendente e histórico de pagamentos. Retorno do checkout é reconfirmado no servidor.
+- **App do personal trainer (`apps/coach`, Expo/React Native + web) — “LIMOVE Personal”**: aplicativo **separado** para o papel `coach` (pacote Android `com.vetor.coach`, scheme `limovecoach`, bundle iOS `com.vetor.coach`), com as mesmas bases visuais, temas e RLS do app do aluno. Acesso exclusivo de personal trainers ativos; contas de aluno/proprietária/nutricionista são orientadas a usar o aplicativo/painel correspondente.
+  - Abas **Início, Alunos, Treinos, Códigos e Perfil**. **Início** mostra situação do CREF, alunos vinculados, treinos publicados, códigos ativos e atalhos.
+  - **Alunos**: alunos vinculados ao personal (automático ao resgatar código, migration `0022`, ou por vínculo da proprietária), com busca e ficha do aluno (anamnese, treinos atribuídos, avaliações físicas, fases e metas).
+  - **Treinos**: criar, duplicar, editar e publicar planejamentos criados pelo próprio personal (exige CREF verificado + permissão de criar/editar; treinos de outros profissionais ficam somente leitura). Editor com abas **Geral / Semanas / Publicar**: semanas (deload), dias com data agendada e dia da semana derivado automaticamente, letra/título/foco, blocos (aquecimento, principal, finalizador, volta à calma) com rodadas/descanso e exercícios (séries, repetições mín/máx, descanso, observações) escolhidos da biblioteca, cardio do dia, resumo da versão, salvar rascunho, publicar versão (versionamento) e atribuir a alunos vinculados (política imediata ou com confirmação).
+  - **Códigos**: gerar código de acesso (treino publicado + nome/número do aluno), compartilhar a mensagem de entrega, listar códigos e atribuições aguardando resgate, revogar código e cancelar atribuição pendente.
+  - **Perfil**: dados do personal, registro CREF/conselho/UF com situação de verificação, permissões da conta (somente leitura) e saída.
 - **Painel administrativo (`apps/admin`, Next.js 16)**: navegação reorganizada em Gestão (Visão geral, Alunos, Personais, Nutricionistas), Treinamento (Treinos, Modelos, Periodização, Códigos), Biblioteca (Exercícios, Aparelhos, Métodos), Nutrição (Alunos vinculados, Planos alimentares, Alimentos, Modelos de refeições, Acompanhamento), Assinaturas (Planos, Assinantes, Pagamentos, Inadimplência), Acompanhamento e Sistema (Perfil, Configurações, Administração).
   - **Construtor de dietas**: dias, refeições, alimentos, quantidades, fotos, orientações, resumo nutricional em tempo real, salvar rascunho, prévia como aluno, publicar com versionamento e histórico, duplicar dias/refeições/planos.
   - **Biblioteca de alimentos**: cadastro, edição, busca, fotografia, porção de referência, valores nutricionais com fonte obrigatória, arquivamento e duplicação; 36 alimentos reais da TACO 4ª ed. como ponto de partida (migração 0017).
@@ -51,6 +57,7 @@ Migrations novas (aplicadas em 29/12/2026):
 
 - `apps/admin` — painel Next.js 16 (proprietária, personais e nutricionistas), responsivo/PWA.
 - `apps/mobile` — aplicativo Expo/React Native do aluno.
+- `apps/coach` — aplicativo Expo/React Native do personal trainer (LIMOVE Personal, `com.vetor.coach`).
 - `packages/design-tokens` — 5 temas × claro/escuro, contraste, preferências e CSS vars.
 - `packages/core` — treino, 1RM, periodização, MET, nutrição, assinaturas/entitlements.
 - `supabase/migrations` — schema, RLS, RPCs, Storage (0001..0020).
@@ -76,6 +83,7 @@ LIMOVE Original (tema técnico `vetor`), Ocean Blue, Royal Purple, Sunset Orange
 npm install --legacy-peer-deps
 npm run dev:admin       # http://localhost:3001
 npm run dev:mobile      # Expo (tecle w para web ou use Expo Go)
+npm run dev:coach       # Expo do app do personal (LIMOVE Personal)
 ```
 
 Builds:
@@ -83,7 +91,10 @@ Builds:
 ```bash
 npm run build -w @vetor/admin
 npm run build:web -w @vetor/mobile
+npm run build:web -w @vetor/coach   # LIMOVE Personal web (EXPO_BASE_URL="" para servir na raiz)
 ```
+
+App do personal (Android): o projeto nativo usa o pacote `com.vetor.coach` e o nome **LIMOVE Personal**. Para gerar o APK, faça o prebuild do app em uma pasta de build (com `node_modules` disponível) e rode `./gradlew assembleRelease` (no emulador x86_64: `./gradlew assembleRelease -PreactNativeArchitectures=x86_64`).
 
 Android nativo (release de teste, embutindo o bundle JS):
 
@@ -131,6 +142,7 @@ npm run test:e2e                       # Playwright (requer Supabase + servidore
 npm run test:integration               # verificações reais legadas no Supabase (44)
 npm run test:limove                    # integração real LIMOVE: nutrição, RLS, assinaturas e gating (49)
 node scripts/verify-evolution.mjs       # evolução + RLS + fotos privadas (22 verificações reais)
+npm run test:coach                      # app do personal (web build em http://localhost:8086): 22 verificações
 ```
 
 Ver `docs/TESTING.md`, `docs/PROJETO.md`, `docs/TELAS-E-RECURSOS.md` e `docs/DEPLOYMENT.md`.
@@ -144,6 +156,7 @@ Ver `docs/TESTING.md`, `docs/PROJETO.md`, `docs/TELAS-E-RECURSOS.md` e `docs/DEP
 - Fotos de evolução em bucket privado; fotos de alimentos/pratos em bucket público `nutrition-media` com escrita restrita à equipe de nutrição verificada.
 - Suspensão/arquivamento: RPC + bloqueio no Auth + guarda `is_active_user()` nas políticas.
 - Prescrição profissional (Brasil): dietas somente por nutricionista com **CRN** verificado e vinculada ao aluno; treinos somente por profissional de Educação Física com **CREF** verificado (`coach_profiles`). A proprietária (admin) administra contas, vínculos, atribuição de treinos publicados, códigos e arquivamento, mas não prescreve dieta/treino sem o registro verificado. Verificação exige conselho + número + UF; `get_my_training` informa o profissional responsável (CREF) exibido no app. Testes: `npm run test:credentials` (23/23) e `npm run test:credentials:ui` (14/14).
+- App do personal (`apps/coach`): fala direto com o Supabase usando as mesmas RLS/RPCs do painel — só vê alunos vinculados (`coach_students`), só edita treinos que criou (`created_by`), só prescreve com CREF verificado + permissão, e só gerencia atribuições/códigos com `can_manage_codes`. Nenhum dado da proprietária ou de outros alunos é exposto; contas de outros papéis são bloqueadas no próprio app.
 - Autenticação (todos os perfis): cadastro de aluno com login automático (`mailer_autoconfirm = true` no Supabase Auth); erros do GoTrue traduzidos por `authErrorMessage()` em `@vetor/core` para app e painel (proprietária, personal, nutricionista e aluno); cadastro duplicado bloqueado por e-mail; verificação em `scripts/verify-auth.mts`, `verify-mobile-auth.mjs` e `verify-admin-auth.mjs`.
 
 ## Licenças e atribuições

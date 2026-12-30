@@ -12,12 +12,13 @@ LIMOVE — plataforma de treinamento físico, nutrição profissional e acompanh
 | App | Público | Tecnologia | Onde roda |
 |---|---|---|---|
 | `apps/mobile` | **Aluno** | Expo SDK 58 / React Native 0.88 / expo-router | Android (APK release de teste), web (export) |
+| `apps/coach` | **Personal Trainer (coach)** — LIMOVE Personal | Expo SDK 58 / React Native 0.88 / expo-router | Android (`com.vetor.coach`, APK release de teste), web (export local) |
 | `apps/admin` | **Proprietária (owner)**, **Personal Trainer (coach)** e **Nutricionista (nutritionist)** | Next.js 16 (App Router) + React 19 | Navegador (desktop e mobile/PWA) |
 | `packages/core` | compartilhado | TypeScript puro | cálculos, calendário, validações, kit 3D de aparelhos |
 | `packages/design-tokens` | compartilhado | TypeScript | 5 temas × claro/escuro, contraste, preferências |
 | `supabase/` | backend | PostgreSQL + PostgREST + Auth + Storage + Edge Functions | projeto `ochlgddyhwqmxmllarzj` |
 
-**Regra de ouro de papéis:** o app mobile é **exclusivo do aluno**. Proprietária, personal trainer e nutricionista trabalham **somente no painel web** — no mobile eles caem na tela "Use o painel de gestão LIMOVE" e **não têm abas** (nem por deep link). Quem **atribui** treinos e **prescreve** dietas é o painel; quem **executa** é o aluno. O personal trainer **não** recebe acesso às dietas; a nutricionista só prescreve após verificação profissional e apenas para alunos vinculados pela proprietária.
+**Regra de ouro de papéis:** o app mobile é **exclusivo do aluno** e o app **LIMOVE Personal** (`apps/coach`, criado em 30/12/2026) é **exclusivo do personal trainer**: login próprio, abas Início/Alunos/Treinos/Códigos/Perfil, editor de treinos, publicação, atribuição aos alunos vinculados, códigos de acesso e ficha/evolução do aluno. Proprietária e nutricionista continuam no painel web (e no app do aluno caem na tela "Use o painel de gestão LIMOVE"); contas de aluno caem em "Use o aplicativo do aluno" no app do personal. O personal trainer **não** recebe acesso às dietas; a nutricionista só prescreve após verificação profissional e apenas para alunos vinculados pela proprietária. A prescrição de treino continua exigindo CREF verificado + permissão (`can_create_programs`/`can_edit_programs`), tanto no painel quanto no app do personal.
 
 ---
 

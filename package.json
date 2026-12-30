@@ -9,6 +9,7 @@
   "scripts": {
     "dev:admin": "npm run dev -w @vetor/admin",
     "dev:mobile": "npm run start -w @vetor/mobile",
+    "dev:coach": "npm run start -w @vetor/coach",
     "build": "npm run build -w @vetor/admin",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test -w @vetor/design-tokens && npm run test -w @vetor/core && npm run test -w @vetor/admin",
@@ -34,7 +35,8 @@
     "test:auth:app": "node scripts/verify-mobile-auth.mjs",
     "test:credentials": "node scripts/verify-credentials.mjs",
     "test:credentials:ui": "node scripts/verify-credentials-ui.mjs",
-    "test:code-flow": "node scripts/verify-code-flow.mjs"
+    "test:code-flow": "node scripts/verify-code-flow.mjs",
+    "test:coach": "node scripts/verify-coach-app.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",

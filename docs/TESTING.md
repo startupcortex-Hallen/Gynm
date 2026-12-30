@@ -1,5 +1,19 @@
 # Testes e evidências — LIMOVE
 
+## Rodada 30/12/2026 — App separado do personal trainer (`apps/coach` · LIMOVE Personal)
+
+Novo aplicativo Expo/React Native separado para o papel `coach`: **LIMOVE Personal** (pacote Android `com.vetor.coach`, scheme `limovecoach`, bundle iOS `com.vetor.coach`), reutilizando temas, componentes visuais e as mesmas RLS/RPCs do restante da plataforma.
+
+**Telas:** Login próprio (ACESSO EXCLUSIVO DO PERSONAL) → abas **Início** (situação do CREF, estatísticas, alunos e treinos recentes), **Alunos** (busca + ficha do aluno: anamnese, treinos atribuídos, avaliações físicas, fases e metas), **Treinos** (criados por mim / acompanho, filtros, novo treino, duplicar), **Editor do treino** (Geral / Semanas / Publicar; semanas com deload, dias com data agendada e dia da semana derivado da data, blocos, exercícios da biblioteca com séries/reps/descanso/observações, cardio do dia; salvar rascunho, publicar versão e atribuir a alunos vinculados), **Códigos** (gerar código com nome + número, compartilhar entrega, listar/revogar códigos, cancelar pendentes) e **Perfil** (CREF/conselho/UF, situação de verificação, permissões e logout). Contas de aluno/proprietária/nutricionista são orientadas a usar o app/painel correspondente.
+
+| Verificação | Resultado | Evidência |
+|---|---|---|
+| Web (build `apps/coach/dist` em `http://localhost:8086`): login do personal, dashboard, lista/filtro de alunos, ficha do aluno, criação de treino, dia com data `2027-01-05` → dia da semana terça, exercício da biblioteca, publicação de versão (persistida no banco), atribuição disponível, códigos, perfil/cref, logout e bloqueio de papel aluno | **22/22** | `npm run test:coach` · `docs/evidence/coach-01-login.png` … `coach-09-perfil.png` |
+| Android (APK release `com.vetor.coach`, x86_64 para emulador — `artifacts/android/limove-personal-1.0.0-release.apk`): instalação, login com teclado aberto (campo de senha acessível por rolagem), painel Início com CREF `654321-G/SP`, editor de treino (banner do rascunho visível), Perfil (CREF verificado + permissões), Códigos, Alunos e Treinos | OK | `docs/evidence/coach-android-01-login.png`, `coach-android-07-inicio.png` … `coach-android-15-treinos.png` |
+| Typecheck do workspace `@vetor/coach` | OK | `npm run typecheck -w @vetor/coach` |
+
+**Ajustes encontrados no teste:** o login do app do personal passou a usar `KeyboardAvoidingView behavior="padding"` para o campo de senha ficar acessível com o teclado aberto no Android; o rótulo do CREF não duplica mais a UF quando o número já termina com a UF (`councilLabel`).
+
 ## Rodada 30/12/2026 — Código de acesso (personal gera, aluno resgata e aparece na lista)
 
 Ajuste de fluxo: ao resgatar um código de acesso criado por um personal, o aluno passa a ser **vinculado automaticamente** ao personal criador (migration `0022_link_coach_on_assignment.sql` — trigger em `training_assignments`), aparecendo na lista **Alunos** do painel com nome, e-mail, treino atual e histórico; antes o código entregava o treino, mas o aluno não aparecia para o personal até a proprietária vincular manualmente.

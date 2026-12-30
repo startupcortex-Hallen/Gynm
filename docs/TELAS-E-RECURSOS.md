@@ -3,6 +3,8 @@
 > Documento de visão geral de **tudo o que existe no aplicativo e no painel**, tela por tela, por perfil (aluno, personal trainer, nutricionista e proprietária) e por plataforma (Android, web/PWA e painel web).
 > Complementa `docs/PROJETO.md` (fluxos e arquitetura) e `docs/TESTING.md` (testes e evidências).
 >
+> **Atualização 30/12/2026 (app do personal — LIMOVE Personal):** foi criado o aplicativo **separado** do personal trainer em `apps/coach` (Expo/React Native + web, pacote Android `com.vetor.coach`, scheme `limovecoach`), com login próprio e abas **Início, Alunos, Treinos, Códigos e Perfil**. O personal cria/edita/publica treinos, atribui aos alunos vinculados, gera códigos de acesso, consulta a ficha/evolução dos alunos e acompanha permissões e CREF. O painel web continua sendo usado para gestão; contas de aluno não têm acesso ao app do personal (e vice-versa).
+>
 > **Atualização 30/12/2026 (regras profissionais CRN/CREF):** dietas só podem ser criadas/editadas/publicadas por nutricionista com **CRN verificado** e vinculada ao aluno; treinos, modelos e periodização só por profissional de Educação Física com **CREF verificado** (`coach_profiles`, migration `0021`). A proprietária/admin consulta, atribui treino publicado, gerencia códigos/vínculos e arquiva, mas não prescreve sem registro. Página **Treinadores** agora cadastra/edita/verifica CREF (conselho, número, UF); o app exibe “Prescrito por … CREF …” em Meu Treino.
 >
 > **Atualização 29/12/2026 (evolução completa):** o mapa 3D foi removido (rota `/anatomia3d`, botão "Ver em 3D", `apps/anatomy-viewer` e `react-native-webview`); o mapa muscular 2D permanece. A aba **Evolução** e a aba Evolução do aluno no painel viraram o módulo **Avaliação e Evolução** (histórico com data/hora/profissional, composição, gráficos, fases Bulking/Cutting, metas e fotos privadas comparáveis — migration `0020`). O modo noturno foi corrigido nos cards de gradiente do app e do painel.
@@ -16,10 +18,11 @@
 | Produto | Quem usa | Tecnologia | Onde abre |
 |---|---|---|---|
 | **App do aluno** (`apps/mobile`) | Somente papel `student` | Expo SDK 58 / React Native 0.88 / expo-router | APK Android (release de teste), navegador (web/PWA no GitHub Pages) |
-| **Painel de gestão** (`apps/admin`) | **Proprietária** (`owner`) e **Personal Trainer** (`coach`) | Next.js 16 + React 19 + Supabase (RLS + rotas server-side) | Navegador desktop ou celular; deploy em Vercel/Docker (não é publicado no GitHub Pages) |
+| **App do personal** (`apps/coach` · LIMOVE Personal) | Somente papel `coach` | Expo SDK 58 / React Native 0.88 / expo-router | APK Android `com.vetor.coach` (release de teste), web local (`build:web -w @vetor/coach`) |
+| **Painel de gestão** (`apps/admin`) | **Proprietária** (`owner`), **Personal Trainer** (`coach`) e **Nutricionista** (`nutritionist`) | Next.js 16 + React 19 + Supabase (RLS + rotas server-side) | Navegador desktop ou celular; deploy em Vercel/Docker (não é publicado no GitHub Pages) |
 | **Portal web (GitHub Pages)** | Todos | HTML estático + app web | `https://startupcortex-hallen.github.io/Gynm/` |
 
-Regra de ouro: **admin e personal não têm “Meu Treino”**. Eles montam, atribuem e acompanham treinos pelo painel web. No app mobile, contas `owner`/`coach` caem na tela “Use o painel de gestão” e não veem abas (nem por deep link).
+Regra de ouro: **admin e personal não têm “Meu Treino”**. Eles montam, atribuem e acompanham treinos pelo painel web e/ou pelo app do personal (LIMOVE Personal). No app do aluno, contas `owner`/`coach` caem na tela “Use o painel de gestão”; no app do personal, contas de aluno caem em “Use o aplicativo do aluno” e a proprietária/nutricionista em “Use o painel de gestão” (sem abas, nem por deep link).
 
 ---
 
@@ -454,10 +457,12 @@ Detalhes completos em `docs/TESTING.md`; fluxos e arquitetura em `docs/PROJETO.m
 npm install --legacy-peer-deps
 npm run dev:admin      # http://localhost:3001
 npm run dev:mobile     # Expo (w = web)
+npm run dev:coach      # Expo do app do personal (LIMOVE Personal)
 
 # qualidade
 npm run typecheck
 npm run test
+npm run test:coach     # app do personal (web em http://localhost:8086)
 npx playwright test --trace off
 npm run test:integration
 
@@ -467,4 +472,46 @@ git add -A && git commit -m "..." && git push origin main
 ```
 
 - O painel admin **não** vai para o GitHub Pages (precisa de servidor Node para as rotas `/api/admin/*` com a chave de serviço). Deploy em Vercel/Docker conforme `docs/DEPLOYMENT.md`.
+- O app do personal (`apps/coach`) também não faz parte do Pages: é distribuído como APK Android (`com.vetor.coach`) ou build web próprio (`npm run build:web -w @vetor/coach`).
 - Segredos nunca entram no repositório (`git add -A` ignora `node_modules`, builds, `site`, `artifacts`, `.env*`); senhas de teste ficam apenas no `.env.e2e.local` local.
+
+---
+
+## 12. APP DO PERSONAL TRAINER — `apps/coach` (LIMOVE Personal)
+
+Aplicativo separado, com identidade e nome próprios (**LIMOVE Personal**), visual LIMOVE, tema claro/escuro e os 5 temas compartilhados. Usa o mesmo Supabase do restante da plataforma (RLS/RPCs), sem expor dados de outros alunos ou da proprietária.
+
+### 12.1 Mapa de rotas
+
+| Rota | Tela |
+|---|---|
+| `/login` | Login do personal (e-mail + senha, recuperação de senha, aviso de acesso exclusivo a personal trainers cadastrados com CREF) |
+| `/` (`index.tsx`) | Porteiro de papéis: sem sessão → `/login`; `coach` ativo → `/(tabs)/inicio`; aluno → “Use o aplicativo do aluno”; proprietária/nutricionista → “Use o painel de gestão” |
+| `/inicio` | Painel do personal |
+| `/alunos` | Alunos vinculados |
+| `/treinos` | Treinos criados por mim / acompanho |
+| `/codigos` | Códigos de acesso e atribuições pendentes |
+| `/perfil` | Perfil, CREF e permissões |
+| `/treino/[id]` | Editor/visualizador do treino (abas Geral, Semanas, Publicar; modo leitura quando sem CREF/permissão ou de outro profissional) |
+| `/aluno/[id]` | Ficha do aluno |
+| `/aparencia` | Aparência e acessibilidade (temas, modo escuro, alto contraste, reduzir movimento) |
+
+### 12.2 Abas e recursos
+
+- **Início**: saudação, cartão gradiente com CREF (badge quando verificado), botões “Novo treino” (quando pode prescrever) e “Meus alunos”, estatísticas (alunos, treinos publicados, códigos ativos ou rascunhos), avisos de CREF pendente/recusado/suspenso/sem permissão, listas dos alunos vinculados e dos treinos recentes. Botões de aparência e modo noturno.
+- **Alunos**: busca por nome/e-mail/telefone; cartões com avatar, contato, situação da conta e treino ativo. Abre a **ficha do aluno**: dados pessoais, anamnese (objetivo, experiência, dias/semana, restrições, lesões, observações), treinos atribuídos (status, datas, observações), avaliações físicas (peso, gordura, massa magra/muscular, medidas, origem, notas — exige permissão “Ver progresso”), fases de treinamento e metas.
+- **Treinos**: filtros “Criados por mim / Acompanho” e “Todos / Publicados / Rascunhos”; busca; cartões com situação (Publicado · vN, Rascunho vN, Sem versão publicada) e ações Editar/Visualizar, Duplicar e Códigos. Botão “+” cria treino via `save_workout_program` (rascunho).
+- **Editor do treino** (`treino/[id]`):
+  - **Geral**: nome, objetivo, nível, semanas (1–52; ajusta as semanas mantendo/duplicando a anterior), frequência semanal, duração da sessão, descrição e resumo.
+  - **Semanas**: chips por semana (S1 · 1d, …) + adicionar semana (copia os dias da anterior; renumera); deload; dias com letra/título/foco, data agendada AAAA-MM-DD que **deriva o dia da semana automaticamente**, estimativa de duração; editor do dia em tela cheia: blocos (aquecimento, principal, finalizador, volta à calma) com nome/rodadas/descanso, exercícios da biblioteca com séries, repetições mín/máx, descanso e observações, cardio do dia (modalidade, título, duração, observações). Remoções com confirmação.
+  - **Publicar**: resumo da versão, salvar rascunho, publicar versão (com resumo da alteração e validação de conteúdo), histórico de versões e **atribuir aos alunos vinculados** (seleção múltipla, início, validade opcional, política imediata ou com confirmação, observações visíveis ao aluno). Versões já publicadas de outros profissionais ficam somente leitura; atribuição exige treino publicado.
+- **Códigos**: estatísticas (ativos, resgatados, pendentes); lista de atribuições aguardando resgate com “Gerar código”/“Cancelar”; gerar código escolhendo treino publicado, versão, aluno opcional (ou “Qualquer aluno”), nome e número obrigatórios do destinatário, validade (7/15/30/90 dias ou sem validade) e nota; exibe o código completo uma única vez com botão “Compartilhar mensagem de entrega”; lista de códigos gerados com final do código, situação, validade, nota e revogação.
+- **Perfil**: dados da conta, cartão CREF (conselho/registro/UF, situação, data de verificação, especialidade, bio), lista de permissões da conta (somente leitura, definidas pela proprietária), atalho de aparência e sair (com confirmação).
+- **Guardas**: rotas de abas/alunos/treinos exigem papel `coach` e conta ativa; login redireciona por papel; layout raiz devolve outras contas para a tela de orientação. Escritas respeitam RLS/triggers: treinos só do criador e com CREF verificado + permissão; atribuições só para alunos vinculados (`coach_linked`); códigos exigem `can_manage_codes`.
+
+### 12.3 Arquivos principais
+
+- `apps/coach/app/_layout.tsx` (fontes, providers, guarda), `app/index.tsx`, `app/login.tsx`, `app/aparencia.tsx`, `app/(tabs)/_layout.tsx`, `app/(tabs)/inicio.tsx`, `app/(tabs)/alunos.tsx`, `app/(tabs)/treinos.tsx`, `app/(tabs)/codigos.tsx`, `app/(tabs)/perfil.tsx`, `app/aluno/[id].tsx`, `app/treino/[id].tsx`.
+- `apps/coach/src/providers.tsx` (perfil `CoachProfile`, `coachProfile`, `canPrescribeTraining`), `src/lib/programs.ts` (carregar/salvar/criar payload do treino e derivar dia da semana), `src/lib/helpers.ts`, `src/components/ui.tsx`, `src/components/line-chart.tsx`.
+- Configuração: `apps/coach/package.json` (`@vetor/coach`), `app.json` (nome LIMOVE Personal, slug `limove-personal`, scheme `limovecoach`, `com.vetor.coach`), `app.config.js` (suporta `EXPO_BASE_URL`).
+- Verificação: `scripts/verify-coach-app.mjs` (`npm run test:coach`, 22 checks na build web).
