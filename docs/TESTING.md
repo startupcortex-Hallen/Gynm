@@ -1,5 +1,18 @@
 # Testes e evidências — LIMOVE
 
+## Rodada 30/12/2026 — Teste da vida real (aluno novo → personal cria/edita → aluno recebe)
+
+Fluxo executado nas interfaces reais: aluno criado pelo app no emulador Android (sem treino) → proprietária cadastrou/verificou o CREF do personal (`treinador@vetor.test` · CREF 123456-G/SP) e vinculou o aluno → personal criou e publicou o treino com 3 dias em datas diferentes (30/12, 02/01, 05/01) e atribuiu ao aluno (política imediata) → aluno abriu Meu Treino no emulador e viu o treino, exercícios e "Prescrito por Treinador VETOR · CREF 123456-G/SP/SP" → personal editou o treino (títulos e datas remarcadas) e publicou novas versões → aluno atualizou Meu Treino e recebeu as novas datas/títulos, com notificação "Seu treino foi atualizado".
+
+**Correção encontrada no teste:** ao mudar a data do treino no painel, o dia da semana ficava desatualizado (ex.: 04/01 aparecia como "Sáb"). Corrigido: o construtor agora deriva o "Dia da semana" automaticamente da "Data do treino" e o app exibe o dia da semana calculado da data real (não do campo antigo).
+
+| Verificação | Resultado | Evidência |
+|---|---|---|
+| Fase 1 (CREF, vínculo, criação/publicação/atribuição) | 8/8 | `scripts/real-life-test.mjs setup` · `docs/evidence/real-01..03` |
+| Fase 2 (edição de datas/títulos + publicação + notificação) | 5/5 | `scripts/real-life-test.mjs edit` |
+| Emulador: aluno vê treino, CREF e exercícios | OK | `docs/evidence/real-04-aluno-recebeu-treino.png` |
+| Emulador: aluno recebe datas/títulos editados (04/01 Seg) | OK | `docs/evidence/real-05-aluno-recebeu-v2-datas-novas.png` |
+
 ## Rodada 30/12/2026 — Regras profissionais (CRN/CREF) na prescrição
 
 **Regra aplicada (Brasil):** prescrição de dieta é exclusiva de nutricionista com registro **CRN** verificado e vinculada ao aluno (CFN); prescrição de treino é exclusiva de profissional de Educação Física com registro **CREF** verificado. A proprietária (admin) administra o sistema (contas, vínculos, atribuição de treinos já publicados, códigos, arquivamento, relatórios, leitura de histórico), mas **não prescreve** dieta ou treino sem possuir o registro profissional verificado.

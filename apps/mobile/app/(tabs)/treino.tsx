@@ -209,7 +209,7 @@ export default function MyWorkoutScreen() {
                     <View style={{ flex: 1 }}><Text style={{ fontFamily: FONT_NAMES.displayBold, fontSize: 17, color: t.textPrimary }}>{occ.day.title}</Text><Text style={{ fontFamily: FONT_NAMES.regular, fontSize: 12.5, color: t.textSecondary, marginTop: 2 }}>{occ.day.focus || 'Treino planejado'} · {exerciseCount} exercício{exerciseCount === 1 ? '' : 's'}{occ.day.estimated_duration_min ? ` · ~${occ.day.estimated_duration_min} min` : ''}</Text></View>
                   </View>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-                    <Badge label={`${weekdayLabel(occ.day.weekday)} · ${formatDate(occ.dateISO, { day: '2-digit', month: 'short' })}`} tone={isTodaySelected ? 'primary' : 'info'} />
+                    <Badge label={`${weekdayLabel((parseISO(occ.dateISO).getDay() + 6) % 7)} · ${formatDate(occ.dateISO, { day: '2-digit', month: 'short' })}`} tone={isTodaySelected ? 'primary' : 'info'} />
                     {done ? <Badge label={`Concluído${done.source === 'local' ? ' neste dispositivo' : ''} · ${formatDateTime(done.at)}`} tone="success" /> : occ.dateISO < today ? <Badge label="Pendente / não realizado" tone="warning" /> : <Badge label="Programado" tone="neutral" />}
                   </View>
                   {occ.day.blocks.map((block, bi) => block.exercises.length ? (
@@ -237,7 +237,7 @@ export default function MyWorkoutScreen() {
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 4 }}>
                 {upcoming.map((occ) => { const done = completedFor(occ); const d = parseISO(occ.dateISO); return (
                   <Pressable key={occ.key} onPress={() => { animate(); selectDate(occ.dateISO, true); }} accessibilityRole="button" accessibilityLabel={`Ver treino de ${formatDate(occ.dateISO)}`} style={({ pressed }) => [{ width: 190, padding: 14, gap: 6, borderRadius: radius.lg, backgroundColor: t.cardBackground, borderWidth: 1, borderColor: t.cardBorder, opacity: pressed ? 0.85 : 1 }]}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Badge label={d.getDate() === new Date().getDate() && occ.dateISO === today ? 'HOJE' : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`} tone={occ.dateISO === today ? 'primary' : 'info'} /><Text style={{ fontFamily: FONT_NAMES.bold, fontSize: 11, color: t.textMuted }}>{weekdayLabel(occ.day.weekday).slice(0, 3)}</Text></View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Badge label={d.getDate() === new Date().getDate() && occ.dateISO === today ? 'HOJE' : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`} tone={occ.dateISO === today ? 'primary' : 'info'} /><Text style={{ fontFamily: FONT_NAMES.bold, fontSize: 11, color: t.textMuted }}>{weekdayLabel((d.getDay() + 6) % 7).slice(0, 3)}</Text></View>
                     <Text style={{ fontFamily: FONT_NAMES.bold, fontSize: 14, color: t.textPrimary, lineHeight: 19 }} numberOfLines={2}>{occ.day.title}</Text>
                     <Text style={{ fontFamily: FONT_NAMES.regular, fontSize: 12, color: t.textSecondary }} numberOfLines={1}>{done ? 'Concluído' : occ.day.focus || 'Treino planejado'}</Text>
                   </Pressable>
