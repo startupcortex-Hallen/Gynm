@@ -1,5 +1,24 @@
 # Testes e evidências — LIMOVE
 
+## Rodada 30/12/2026 — Regras profissionais (CRN/CREF) na prescrição
+
+**Regra aplicada (Brasil):** prescrição de dieta é exclusiva de nutricionista com registro **CRN** verificado e vinculada ao aluno (CFN); prescrição de treino é exclusiva de profissional de Educação Física com registro **CREF** verificado. A proprietária (admin) administra o sistema (contas, vínculos, atribuição de treinos já publicados, códigos, arquivamento, relatórios, leitura de histórico), mas **não prescreve** dieta ou treino sem possuir o registro profissional verificado.
+
+**Implementação:**
+- Migration `0021_professional_credentials_guard.sql`: tabela `coach_profiles` (conselho CREF, número, UF, especialidade, verificação); trigger exige conselho + número + UF para `verification_status = 'verified'` (CRN para nutricionista, CREF para personal) e bloqueia auto-alteração do registro após verificado; helpers `coach_verified/can_prescribe_training/can_prescribe_diet`; RLS/RPC `save_workout_program` e publicação de dieta bloqueados para admin/pendentes; admin só pode arquivar/restaurar treino (trigger de colunas); `get_my_training` inclui o profissional responsável (nome, CREF, UF).
+- Painel: página **Treinadores** com cadastro/edição/verificação de CREF e criação via servidor validando o registro; provedor expõe `coachProfile`/`canPrescribeTraining`; `canManageNutrition` deixa de incluir a proprietária; telas de treinos, construtor, modelos, periodização e nutrição (planos, construtor de dieta, alimentos, modelos de refeição) ficam em modo leitura com aviso para admin/sem registro verificado.
+- App: card do treino em **Meu Treino** exibe “Prescrito por Nome · CREF nº/UF” quando o profissional responsável tem CREF verificado.
+
+| Verificação | Resultado | Evidência |
+|---|---|---|
+| Migration `0021` aplicada | OK | `node scripts/apply-migrations.mjs 0021` |
+| Regras via API (trigger CRN/CREF, admin bloqueado, personal pendente/verificado, nutricionista verificada, vínculo, RLS leitura/escrita, CREF no app) | **23/23** | `npm run test:credentials` |
+| Painel (Playwright): cadastro/verificação CREF em Treinadores; admin em modo leitura em Treinos/Construtor/Nutrição/Modelos/Periodização; personal verificado cria treino; nutricionista verificada cria plano | **14/14** | `npm run test:credentials:ui` · `docs/evidence/credentials-01..05` |
+| Integração LIMOVE existente (nutrição/assinaturas/RLS) | **49/49** | `npm run test:limove` |
+| Typecheck + build admin | passou | `npm run typecheck` · `npm run build -w @vetor/admin` |
+
+
+
 ## Rodada 30/12/2026 — Correção do cadastro e login (todos os perfis)
 
 **Causa raiz encontrada:** o projeto Supabase estava com `mailer_autoconfirm = false` (confirmação de e-mail obrigatória). O `signUp` criava a conta sem devolver sessão (por isso não havia login automático) e o login seguinte falhava com `email_not_confirmed`; o app traduzia qualquer erro diferente de "invalid login" como "Não foi possível entrar, verifique sua conexão".

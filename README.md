@@ -37,6 +37,7 @@ Migrations novas (aplicadas em 29/12/2026):
 - `0018_limove_rls_returning_fix.sql`: ajusta as políticas de SELECT de `diet_plans` e `diet_plan_versions` para permitir `INSERT ... RETURNING` pela nutricionista verificada.
 - `0019_diet_assignments_created_by.sql`: adiciona `created_by` em `diet_assignments` (usado pela trigger de publicação ao criar a atribuição ativa).
 - `0020_limove_evolution_complete.sql` (aplicada em 29/12/2026): amplia `body_measurements` (data/hora `assessed_at`, profissional responsável, origem aluno/profissional, status rascunho/final, altura, objetivo, massa gorda/magra/muscular, água corporal, equipamento, observações técnicas, medidas extras JSON, histórico de edições); cria `training_phases` (fases com tipo/status/período/pesos/metas/observações), `evolution_goals` e `evolution_goal_updates`; vincula `progress_photos.assessment_id`; RLS para aluno (próprios dados), equipe vinculada com `can_view_progress` e proprietária, incluindo bucket privado `progress-photos`.
+- `0021_professional_credentials_guard.sql` (aplicada em 30/12/2026): perfil profissional do personal (`coach_profiles` com CREF/conselho/UF/verificação), trigger que exige registro válido para verificar (CRN/CREF) e bloqueia alteração do registro após verificado; RLS/RPCs de treino e nutrição passam a exigir profissional verificado (a proprietária administra, mas não prescreve sem registro); admin só arquiva/restaura treino; `get_my_training` inclui o profissional responsável (CREF).
 
 ### InfinitePay (Checkout Integrado)
 
@@ -141,6 +142,7 @@ Ver `docs/TESTING.md`, `docs/PROJETO.md`, `docs/TELAS-E-RECURSOS.md` e `docs/DEP
 - Códigos de treino: 12 caracteres aleatórios, hash HMAC-SHA-256, uso único, validade opcional, revogação, limite de tentativas, resgate transacional. Não são pagamento nem assinatura.
 - Fotos de evolução em bucket privado; fotos de alimentos/pratos em bucket público `nutrition-media` com escrita restrita à equipe de nutrição verificada.
 - Suspensão/arquivamento: RPC + bloqueio no Auth + guarda `is_active_user()` nas políticas.
+- Prescrição profissional (Brasil): dietas somente por nutricionista com **CRN** verificado e vinculada ao aluno; treinos somente por profissional de Educação Física com **CREF** verificado (`coach_profiles`). A proprietária (admin) administra contas, vínculos, atribuição de treinos publicados, códigos e arquivamento, mas não prescreve dieta/treino sem o registro verificado. Verificação exige conselho + número + UF; `get_my_training` informa o profissional responsável (CREF) exibido no app. Testes: `npm run test:credentials` (23/23) e `npm run test:credentials:ui` (14/14).
 - Autenticação (todos os perfis): cadastro de aluno com login automático (`mailer_autoconfirm = true` no Supabase Auth); erros do GoTrue traduzidos por `authErrorMessage()` em `@vetor/core` para app e painel (proprietária, personal, nutricionista e aluno); cadastro duplicado bloqueado por e-mail; verificação em `scripts/verify-auth.mts`, `verify-mobile-auth.mjs` e `verify-admin-auth.mjs`.
 
 ## Licenças e atribuições

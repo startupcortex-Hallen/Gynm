@@ -7,7 +7,7 @@ export interface PlanBlock { id: string; block_type: string; label: string | nul
 export interface PlanCardio { id: string; modality: string; title: string; description: string | null; duration_min: number | null; distance_km: number | null; target_zone: string | null; }
 export interface PlanDay { id: string; weekday: number | null; scheduled_date: string | null; label: string; title: string; focus: string | null; estimated_duration_min: number | null; blocks: PlanBlock[]; cardio: PlanCardio[]; }
 export interface PlanWeek { id: string; week_number: number; label: string; is_deload: boolean; volume_multiplier: number; intensity_multiplier: number; notes: string | null; days: PlanDay[]; }
-export interface ActiveTraining { assignment: { id: string; program_id: string; program_version_id: string; pending_version_id: string | null; pending_version_no: number | null; update_policy: string; start_date: string | null; end_date: string | null; activated_at: string | null; notes: string | null; created_by: string | null; program: { name: string; objective: string | null; description: string | null; level: string }; version: { version_no: number; duration_weeks: number; frequency_per_week: number; estimated_duration_min: number } | null }; weeks: PlanWeek[]; cachedAt?: string; }
+export interface ActiveTraining { assignment: { id: string; program_id: string; program_version_id: string; pending_version_id: string | null; pending_version_no: number | null; update_policy: string; start_date: string | null; end_date: string | null; activated_at: string | null; notes: string | null; created_by: string | null; program: { name: string; objective: string | null; description: string | null; level: string }; professional?: { name: string; council: string | null; registration: string | null; registration_uf: string | null } | null; version: { version_no: number; duration_weeks: number; frequency_per_week: number; estimated_duration_min: number } | null }; weeks: PlanWeek[]; cachedAt?: string; }
 
 const cacheKey = (userId: string) => `vetor.training.${userId}`;
 
@@ -39,7 +39,7 @@ function mapRpcTraining(payload: Record<string, any>): ActiveTraining | null {
   }));
   return {
     assignment: {
-      id: assignment.id, program_id: assignment.program_id, program_version_id: assignment.program_version_id, pending_version_id: assignment.pending_version_id ?? null, pending_version_no: assignment.pending_version_no ?? null, update_policy: assignment.update_policy, start_date: assignment.start_date, end_date: assignment.end_date, activated_at: assignment.activated_at, notes: assignment.notes, created_by: assignment.created_by, program: assignment.program, version: assignment.version,
+      id: assignment.id, program_id: assignment.program_id, program_version_id: assignment.program_version_id, pending_version_id: assignment.pending_version_id ?? null, pending_version_no: assignment.pending_version_no ?? null, update_policy: assignment.update_policy, start_date: assignment.start_date, end_date: assignment.end_date, activated_at: assignment.activated_at, notes: assignment.notes, created_by: assignment.created_by, program: assignment.program, professional: assignment.professional ?? null, version: assignment.version,
     }, weeks, cachedAt: new Date().toISOString(),
   };
 }
@@ -106,7 +106,7 @@ async function fetchActiveTrainingLegacy(userId: string): Promise<ActiveTraining
 
     const result: ActiveTraining = {
       assignment: {
-        id: assignment.id, program_id: assignment.program_id, program_version_id: assignment.program_version_id, pending_version_id: assignment.pending_version_id ?? null, pending_version_no: assignment.pending_version?.version_no ?? null, update_policy: assignment.update_policy, start_date: assignment.start_date, end_date: assignment.end_date, activated_at: assignment.activated_at, notes: assignment.notes, created_by: assignment.created_by, program: assignment.program, version: assignment.version,
+        id: assignment.id, program_id: assignment.program_id, program_version_id: assignment.program_version_id, pending_version_id: assignment.pending_version_id ?? null, pending_version_no: assignment.pending_version?.version_no ?? null, update_policy: assignment.update_policy, start_date: assignment.start_date, end_date: assignment.end_date, activated_at: assignment.activated_at, notes: assignment.notes, created_by: assignment.created_by, program: assignment.program, professional: assignment.professional ?? null, version: assignment.version,
       }, weeks, cachedAt: new Date().toISOString(),
     };
     await AsyncStorage.setItem(cacheKey(userId), JSON.stringify(result)).catch(() => {});

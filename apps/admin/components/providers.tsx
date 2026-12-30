@@ -24,6 +24,17 @@ export interface NutritionistProfile {
   verified_at: string | null;
 }
 
+export interface CoachProfile {
+  user_id: string;
+  professional_registration: string;
+  council: string;
+  registration_uf: string;
+  specialty: string | null;
+  bio: string | null;
+  verification_status: 'pending' | 'verified' | 'rejected' | 'suspended';
+  verified_at: string | null;
+}
+
 interface AuthContextValue {
   user: User | null;
   profile: Profile | null;
@@ -31,12 +42,16 @@ interface AuthContextValue {
   permissions: CoachPermissions | null;
   settings: UserSettings | null;
   nutritionistProfile: NutritionistProfile | null;
+  coachProfile: CoachProfile | null;
   loading: boolean;
   isOwner: boolean;
   isCoach: boolean;
   isNutritionist: boolean;
   isStaff: boolean;
+  /** Prescrição de dieta: somente nutricionista com CRN verificado (a proprietária/admin não prescreve sem registro). */
   canManageNutrition: boolean;
+  /** Prescrição de treino: somente profissional de Educação Física com CREF verificado e permissão de treinos. */
+  canPrescribeTraining: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -68,12 +83,13 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
   const [permissions, setPermissions] = useState<CoachPermissions | null>(null);
   const [settings, setSettings] = useState<UserSettings | null>(null);
   const [nutritionistProfile, setNutritionistProfile] = useState<NutritionistProfile | null>(null);
+  const [coachProfile, setCoachProfile] = useState<CoachProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const mounted = useRef(true);
 
   const loadContext = useCallback(async (nextUser: User | null) => {
     if (!nextUser) {
-      setProfile(null); setRoles([]); setPermissions(null); setSettings(null); setNutritionistProfile(null); return;
+      setProfile(null); setRoles([]); setPermissions(null); setSettings(null); setNutritionistProfile(null); setCoachProfile(null); return;
     }
     try {
       // Recém-criados (aluno/personal/nutricionista) têm o profile criado pelo trigger
@@ -84,11 +100,12 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
         await new Promise((resolve) => setTimeout(resolve, 400));
         profileRes = await fetchProfile();
       }
-      const [rolesRes, permsRes, settingsRes, nutriRes] = await Promise.all([
+      const [rolesRes, permsRes, settingsRes, nutriRes, coachRes] = await Promise.all([
         supabase.from('user_roles').select('role').eq('user_id', nextUser.id),
         supabase.from('coach_permissions').select('*').eq('user_id', nextUser.id).maybeSingle(),
         supabase.from('user_settings').select('*').eq('user_id', nextUser.id).maybeSingle(),
         supabase.from('nutritionist_profiles').select('*').eq('user_id', nextUser.id).maybeSingle(),
+        supabase.from('coach_profiles').select('*').eq('user_id', nextUser.id).maybeSingle(),
       ]);
       if (!mounted.current) return;
       setProfile((profileRes.data as Profile | null) ?? null);
@@ -96,9 +113,10 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
       setPermissions((permsRes.data as CoachPermissions | null) ?? null);
       setSettings(mapSettings(settingsRes.data as Record<string, unknown> | null, nextUser.id));
       setNutritionistProfile((nutriRes.data as NutritionistProfile | null) ?? null);
+      setCoachProfile((coachRes.data as CoachProfile | null) ?? null);
     } catch {
       if (mounted.current) {
-        setProfile(null); setRoles([]); setPermissions(null); setSettings(null); setNutritionistProfile(null);
+        setProfile(null); setRoles([]); setPermissions(null); setSettings(null); setNutritionistProfile(null); setCoachProfile(null);
       }
     }
   }, []);
@@ -142,7 +160,7 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     try { await supabase.auth.signOut(); } catch { /* sessão local é limpa de qualquer forma */ }
-    setUser(null); setProfile(null); setRoles([]); setPermissions(null); setSettings(null); setNutritionistProfile(null);
+    setUser(null); setProfile(null); setRoles([]); setPermissions(null); setSettings(null); setNutritionistProfile(null); setCoachProfile(null);
   }, []);
 
   const refresh = useCallback(async () => {
@@ -158,13 +176,16 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     if (isOwner) return true;
     return Boolean(isCoach && permissions?.[permission]);
   }, [isOwner, isCoach, permissions]);
-  const canManageNutrition = isOwner || (isNutritionist && nutritionistProfile?.verification_status === 'verified');
+  // Regras profissionais (Brasil): prescrição exige registro verificado (CRN/CREF).
+  // A proprietária administra o sistema, mas não prescreve sem possuir o registro.
+  const canManageNutrition = isNutritionist && nutritionistProfile?.verification_status === 'verified';
+  const canPrescribeTraining = isCoach && coachProfile?.verification_status === 'verified' && (permissions?.can_create_programs === true || permissions?.can_edit_programs === true);
 
   const value = useMemo<AuthContextValue>(() => ({
-    user, profile, roles, permissions, settings, nutritionistProfile, loading, isOwner, isCoach, isNutritionist,
-    isStaff: isOwner || isCoach || isNutritionist, canManageNutrition,
+    user, profile, roles, permissions, settings, nutritionistProfile, coachProfile, loading, isOwner, isCoach, isNutritionist,
+    isStaff: isOwner || isCoach || isNutritionist, canManageNutrition, canPrescribeTraining,
     signIn, signOut, refresh, can,
-  }), [user, profile, roles, permissions, settings, nutritionistProfile, loading, isOwner, isCoach, isNutritionist, canManageNutrition, signIn, signOut, refresh, can]);
+  }), [user, profile, roles, permissions, settings, nutritionistProfile, coachProfile, loading, isOwner, isCoach, isNutritionist, canManageNutrition, canPrescribeTraining, signIn, signOut, refresh, can]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

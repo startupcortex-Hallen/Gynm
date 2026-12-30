@@ -28,7 +28,7 @@ export default function ProgramBuilderPage() {
   const params = useParams<{ id: string }>();
   const programId = params?.id ?? '';
   const router = useRouter();
-  const { isOwner, can, profile } = useAuth();
+  const { isOwner, can, profile, canPrescribeTraining } = useAuth();
   const { toast } = useToast();
   const [program, setProgram] = useState<ProgramRecord | null>(null);
   const [version, setVersion] = useState<VersionRecord | null>(null);
@@ -77,7 +77,7 @@ export default function ProgramBuilderPage() {
 
   useEffect(() => { if (programId) void load(); }, [programId, load]);
 
-  const editable = Boolean(program && (isOwner || ((can('can_create_programs') || can('can_edit_programs')) && program.created_by === profile?.id)));
+  const editable = Boolean(program && canPrescribeTraining && program.created_by === profile?.id);
   const activeWeek: WorkoutMicrocyclePayload | undefined = payload?.microcycles[weekIdx] ?? payload?.microcycles[0];
   const sortedExercises = useMemo(() => exercises, [exercises]);
 
@@ -256,7 +256,7 @@ export default function ProgramBuilderPage() {
         </>}
       />
 
-      {!editable ? <Notice tone="info">Este treino está em modo de visualização. Somente a proprietária ou o treinador criador com permissão de edição pode alterá-lo.</Notice> : null}
+      {!editable ? <Notice tone="info">{isOwner ? 'Modo visualização: a prescrição de treinos é exclusiva de profissional de Educação Física com registro CREF verificado (regra profissional brasileira). A proprietária administra o sistema e pode atribuir/arquivar treinos publicados; para editar ou publicar, use uma conta de personal com CREF verificado cadastrada em Treinadores.' : 'Este treino está em modo de visualização. Somente o profissional de Educação Física com CREF verificado e permissão de edição que criou o treino pode alterá-lo.'}</Notice> : null}
       {validationErrors.length ? <Notice tone="error"><div><strong>Verifique os pontos abaixo:</strong><ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>{validationErrors.slice(0, 6).map((err, i) => <li key={i}>{err}</li>)}</ul></div></Notice> : null}
 
       <div className="builder-layout">

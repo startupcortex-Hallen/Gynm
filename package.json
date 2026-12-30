@@ -31,7 +31,9 @@
     "test:crud": "node scripts/verify-crud-treinos.mjs",
     "test:auth": "tsx scripts/verify-auth.mts",
     "test:auth:admin": "node scripts/verify-admin-auth.mjs",
-    "test:auth:app": "node scripts/verify-mobile-auth.mjs"
+    "test:auth:app": "node scripts/verify-mobile-auth.mjs",
+    "test:credentials": "node scripts/verify-credentials.mjs",
+    "test:credentials:ui": "node scripts/verify-credentials-ui.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",

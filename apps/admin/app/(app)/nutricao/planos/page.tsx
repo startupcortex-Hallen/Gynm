@@ -20,7 +20,7 @@ interface PlanRow {
 interface Option { id: string; full_name: string; email?: string | null; }
 
 export default function DietPlansPage() {
-  const { user, isOwner, isNutritionist, canManageNutrition, nutritionistProfile } = useAuth(); const { toast } = useToast(); const router = useRouter();
+  const { user, profile, isOwner, canManageNutrition } = useAuth(); const { toast } = useToast(); const router = useRouter();
   const [rows, setRows] = useState<PlanRow[]>([]); const [loading, setLoading] = useState(true); const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState(''); const q = useDebouncedValue(search); const [tab, setTab] = useState<'all' | 'draft' | 'published' | 'archived'>('all');
   const [students, setStudents] = useState<Option[]>([]); const [nutritionists, setNutritionists] = useState<Option[]>([]);
@@ -74,11 +74,11 @@ export default function DietPlansPage() {
     if (!form.student_id) { setFormError('Selecione o aluno.'); return; }
     if (form.name.trim().length < 2) { setFormError('Informe o nome do plano alimentar.'); return; }
     if (form.start_date && form.end_date && form.end_date < form.start_date) { setFormError('A data final deve ser posterior à data inicial.'); return; }
-    if (!canManageNutrition) { setFormError(isOwner ? 'Sem permissão.' : 'Sua verificação profissional ainda não foi aprovada. Você pode consultar, mas não prescrever.'); return; }
+    if (!canManageNutrition) { setFormError('Somente nutricionista com registro CRN verificado e vinculada ao aluno pode prescrever dietas.'); return; }
     setBusy(true);
     try {
       const payload = {
-        student_id: form.student_id, nutritionist_id: isOwner ? (form.nutritionist_id || null) : user?.id ?? null,
+        student_id: form.student_id, nutritionist_id: user?.id ?? null,
         name: form.name.trim(), objective: form.objective.trim() || null, description: form.description.trim() || null,
         start_date: form.start_date || null, end_date: form.end_date || null, status: 'draft', created_by: user?.id ?? null,
       };
@@ -105,7 +105,7 @@ export default function DietPlansPage() {
       const { data: versions, error: ve } = await supabase.from('diet_plan_versions').select('*').eq('plan_id', plan.id).order('version_no', { ascending: false }).limit(1); if (ve) throw ve;
       const latest = (versions ?? [])[0] as Record<string, unknown> | undefined;
       const { data: newPlan, error: pe } = await supabase.from('diet_plans').insert({
-        student_id: (src as Record<string, unknown>).student_id, nutritionist_id: isOwner ? (src as Record<string, unknown>).nutritionist_id : user?.id ?? null,
+        student_id: (src as Record<string, unknown>).student_id, nutritionist_id: user?.id ?? null,
         name: `${String((src as Record<string, unknown>).name)} (cópia)`, objective: (src as Record<string, unknown>).objective, description: (src as Record<string, unknown>).description,
         status: 'draft', created_by: user?.id ?? null,
       }).select('id').single(); if (pe) throw pe;
@@ -151,7 +151,7 @@ export default function DietPlansPage() {
   return (
     <div className="stack">
       <PageHeader title="Planos alimentares" subtitle="Crie dietas versionadas por aluno, publique para o aplicativo e mantenha o histórico de versões. Duplique dias, refeições e planos inteiros para não reconstruir tudo." actions={<><Button variant="secondary" icon={RefreshCw} onClick={() => void load()} loading={loading}>Atualizar</Button>{canManageNutrition ? <Button icon={Plus} onClick={openCreate}>Novo plano</Button> : null}</>} />
-      {isNutritionist && !isOwner && nutritionistProfile?.verification_status !== 'verified' ? <Notice tone="warning">Sua verificação profissional ainda não foi aprovada. Você pode consultar os planos dos seus alunos, mas a criação, edição e publicação ficam bloqueadas no servidor até a verificação.</Notice> : null}
+      {!canManageNutrition ? <Notice tone="warning">{isOwner ? 'A prescrição de dietas é exclusiva de nutricionista com registro CRN verificado (regra do CFN). Como proprietária, você pode consultar os planos, mas não criar, editar nem publicar. Cadastre a nutricionista em Nutricionistas, verifique o CRN e vincule os alunos.' : 'Sua verificação profissional (CRN) ainda não foi aprovada. Você pode consultar os planos dos seus alunos, mas a criação, edição e publicação ficam bloqueadas no servidor até a verificação.'}</Notice> : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
       <div className="table-card">
         <div className="table-toolbar"><div className="search-box"><input className="input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar plano, aluno ou objetivo…" aria-label="Buscar planos alimentares" /></div></div>
@@ -163,10 +163,10 @@ export default function DietPlansPage() {
         <div className="stack">
           {formError ? <Notice tone="error">{formError}</Notice> : null}
           <div className="form-grid">
-            <Field label="Aluno" required hint={isNutritionist ? 'Você só pode prescrever para alunos vinculados pela proprietária.' : 'A proprietária pode prescrever para qualquer aluno.'}>
+            <Field label="Aluno" required hint="Você só pode prescrever para alunos vinculados pela proprietária.">
               <Select value={form.student_id} onChange={(e) => setForm((p) => ({ ...p, student_id: e.target.value }))}><option value="">Selecione…</option>{students.map((s) => <option key={s.id} value={s.id}>{s.full_name}{s.email ? ` — ${s.email}` : ''}</option>)}</Select>
             </Field>
-            {isOwner ? <Field label="Nutricionista responsável" hint="Aparece para o aluno. Opcional — sem escolha, exibe “Equipe LIMOVE”."><Select value={form.nutritionist_id} onChange={(e) => setForm((p) => ({ ...p, nutritionist_id: e.target.value }))}><option value="">Equipe LIMOVE</option>{nutritionists.map((n) => <option key={n.id} value={n.id}>{n.full_name}</option>)}</Select></Field> : <Field label="Nutricionista responsável"><Input value={user ? 'Você' : ''} readOnly /></Field>}
+            <Field label="Nutricionista responsável" hint="Aparece para o aluno com o número do CRN."><Input value={profile?.full_name || user?.email || ''} readOnly /></Field>
             <Field label="Nome do plano" required className="span-2"><Input value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} placeholder="Ex.: Plano de emagrecimento — fase 1" /></Field>
             <Field label="Objetivo alimentar" className="span-2"><Input value={form.objective} onChange={(e) => setForm((p) => ({ ...p, objective: e.target.value }))} placeholder="Ex.: Déficit calórico moderado com alta proteína" /></Field>
             <Field label="Início"><Input type="date" value={form.start_date} onChange={(e) => setForm((p) => ({ ...p, start_date: e.target.value }))} /></Field>

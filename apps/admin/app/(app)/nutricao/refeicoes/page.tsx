@@ -110,10 +110,12 @@ export default function MealTemplatesPage() {
     { key: 'status', label: 'Status', render: (r) => <Badge tone={statusTone(r.status)}>{r.status === 'archived' ? 'Arquivado' : 'Ativo'}</Badge> },
     { key: 'actions', label: 'Ações', align: 'right', render: (r) => (
       <div className="table-actions">
-        <button className="btn btn-ghost btn-icon btn-sm" title="Editar modelo e alimentos" onClick={() => openEdit(r)}><Edit3 size={15} /></button>
-        <button className="btn btn-ghost btn-icon btn-sm" title="Duplicar" onClick={() => void duplicate(r)}><Copy size={15} /></button>
-        <button className="btn btn-ghost btn-icon btn-sm" title={r.status === 'archived' ? 'Reativar' : 'Arquivar'} onClick={() => void toggleArchive(r)}>{r.status === 'archived' ? <RotateCcw size={15} /> : <Archive size={15} />}</button>
-        {isOwner || r.created_by === user?.id ? <button className="btn btn-ghost btn-icon btn-sm" title="Excluir" onClick={() => setDeleteTarget(r)}><Trash2 size={15} /></button> : null}
+        {canManageNutrition ? <>
+          <button className="btn btn-ghost btn-icon btn-sm" title="Editar modelo e alimentos" onClick={() => openEdit(r)}><Edit3 size={15} /></button>
+          <button className="btn btn-ghost btn-icon btn-sm" title="Duplicar" onClick={() => void duplicate(r)}><Copy size={15} /></button>
+          <button className="btn btn-ghost btn-icon btn-sm" title={r.status === 'archived' ? 'Reativar' : 'Arquivar'} onClick={() => void toggleArchive(r)}>{r.status === 'archived' ? <RotateCcw size={15} /> : <Archive size={15} />}</button>
+          {r.created_by === user?.id ? <button className="btn btn-ghost btn-icon btn-sm" title="Excluir" onClick={() => setDeleteTarget(r)}><Trash2 size={15} /></button> : null}
+        </> : null}
       </div>
     ) },
   ];

@@ -14,7 +14,7 @@ const CYCLE_STATUS_LABELS: Record<string, string> = { draft: 'Rascunho', active:
 const emptyCycleForm = () => ({ student_id: '', name: '', objective: '', starts_on: new Date().toISOString().slice(0, 10), ends_on: '', notes: '', status: 'active' });
 
 export default function PeriodizationPage() {
-  const { isOwner, can, user } = useAuth(); const { toast } = useToast(); const canEdit = isOwner || can('can_create_programs') || can('can_edit_programs');
+  const { isOwner, user, canPrescribeTraining } = useAuth(); const { toast } = useToast(); const canEdit = canPrescribeTraining;
   const [assignments, setAssignments] = useState<AssignmentOpt[]>([]); const [cycles, setCycles] = useState<Cycle[]>([]); const [students, setStudents] = useState<Array<{ id: string; full_name: string }>>([]); const [selectedId, setSelectedId] = useState(''); const [mesos, setMesos] = useState<Array<Record<string, unknown>>>([]); const [micros, setMicros] = useState<Array<Record<string, unknown>>>([]); const [loading, setLoading] = useState(true); const [detailLoading, setDetailLoading] = useState(false);
   const [cycleOpen, setCycleOpen] = useState(false); const [cycleEditing, setCycleEditing] = useState<Cycle | null>(null); const [cycleForm, setCycleForm] = useState(emptyCycleForm()); const [cycleBusy, setCycleBusy] = useState(false); const [cycleError, setCycleError] = useState<string | null>(null);
   const [cycleDelete, setCycleDelete] = useState<Cycle | null>(null); const [cycleDeleteBusy, setCycleDeleteBusy] = useState(false);
@@ -79,6 +79,7 @@ export default function PeriodizationPage() {
   return (
     <div className="stack">
       <PageHeader title="Periodização" subtitle="Organize macrociclos, mesociclos e microciclos. As semanas de cada versão publicada trazem multiplicadores de volume e intensidade, deload e notas." actions={<><Button variant="secondary" icon={RefreshCw} onClick={() => void load()} loading={loading}>Atualizar</Button>{canEdit ? <Button icon={Plus} onClick={openCreateCycle}>Novo macrociclo</Button> : null}</>} />
+      {!canEdit ? <Notice tone="warning">{isOwner ? 'A periodização e os macrociclos são parte da prescrição de treino: criar ou editar exige profissional de Educação Física com registro CREF verificado. A proprietária pode consultar o planejamento.' : 'A criação e edição de macrociclos são liberadas após a verificação do seu registro CREF e permissão de treinos.'}</Notice> : null}
 
       <div className="card stack">
         <div className="row-between"><div><h2 className="card-title">Treinos ativos e pendentes</h2><p className="small muted">Selecione um planejamento para visualizar as fases e semanas.</p></div><Select value={selectedId} onChange={(e) => setSelectedId(e.target.value)} style={{ width: 'auto', minWidth: 280 }} aria-label="Selecionar atribuição"><option value="">Selecione…</option>{assignments.map((a) => <option key={a.id} value={a.id}>{a.student?.full_name ?? 'Sem aluno'} · {a.program?.name} ({ASSIGNMENT_STATUS_LABELS[a.status as keyof typeof ASSIGNMENT_STATUS_LABELS]})</option>)}</Select></div>

@@ -6,15 +6,15 @@ import { useRouter } from 'next/navigation';
 import { Archive, Copy, Edit3, Layers, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
 import { DIFFICULTY_LABELS, RECORD_STATUS_LABELS } from '@vetor/core';
 import { useAuth, useToast } from '@/components/providers';
-import { Badge, Button, ConfirmDialog, Field, Input, Modal, PageHeader, Tabs, formatSupabaseError, statusTone } from '@/components/ui';
+import { Badge, Button, ConfirmDialog, Field, Input, Modal, Notice, PageHeader, Tabs, formatSupabaseError, statusTone } from '@/components/ui';
 import { DataTable, useDebouncedValue, type Column } from '@/components/data-table';
 import { supabase } from '@/lib/supabase';
 
 interface TemplateRow { id: string; name: string; objective: string | null; description: string | null; level: string; division_id: string | null; frequency_per_week: number; estimated_duration_min: number; status: string; is_seed: boolean; division?: { name: string } | null; days?: Array<{ id: string }>; }
 
 export default function TemplatesPage() {
-  const { can, isOwner } = useAuth(); const { toast } = useToast(); const router = useRouter();
-  const allowed = isOwner || can('can_create_programs') || can('can_edit_programs');
+  const { isOwner, canPrescribeTraining } = useAuth(); const { toast } = useToast(); const router = useRouter();
+  const allowed = canPrescribeTraining;
   const [rows, setRows] = useState<TemplateRow[]>([]); const [loading, setLoading] = useState(true); const [search, setSearch] = useState(''); const q = useDebouncedValue(search);
   const [tab, setTab] = useState<'active' | 'inactive' | 'archived' | 'all'>('active'); const [busy, setBusy] = useState(false); const [archiveTarget, setArchiveTarget] = useState<TemplateRow | null>(null); const [duplicateTarget, setDuplicateTarget] = useState<TemplateRow | null>(null); const [dupName, setDupName] = useState(''); const [dupBusy, setDupBusy] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<TemplateRow | null>(null); const [deleteBusy, setDeleteBusy] = useState(false);
@@ -90,6 +90,7 @@ export default function TemplatesPage() {
   return (
     <div className="stack">
       <PageHeader title="Modelos de treino" subtitle="Pontos de partida reutilizáveis. Todos os modelos iniciais — Full Body, ABC, Upper/Lower, PPL e outros — podem ser editados, duplicados ou arquivados." actions={allowed ? <Button icon={Plus} loading={busy} onClick={() => void create()}>Novo modelo</Button> : undefined} />
+      {!allowed ? <Notice tone="warning">{isOwner ? 'Modelos de treino são conteúdo de prescrição: criar, editar, duplicar ou arquivar exige profissional de Educação Física com registro CREF verificado (regra profissional brasileira). A proprietária pode consultar os modelos.' : 'A criação e edição de modelos de treino são liberadas após a verificação do seu registro CREF e permissão de treinos.'}</Notice> : null}
       <div className="table-card">
         <div className="table-toolbar"><div className="search-box"><Search size={16} /><Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar modelo…" /></div></div>
         <div style={{ padding: '10px 16px 12px' }}><Tabs value={tab} onChange={setTab} tabs={[{ id: 'active', label: 'Ativos', count: rows.filter((r) => r.status === 'active').length }, { id: 'inactive', label: 'Inativos', count: rows.filter((r) => r.status === 'inactive').length }, { id: 'archived', label: 'Arquivados', count: rows.filter((r) => r.status === 'archived').length }, { id: 'all', label: 'Todos', count: rows.length }]} /></div>

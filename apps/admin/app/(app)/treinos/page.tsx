@@ -16,10 +16,10 @@ interface StudentOption { id: string; full_name: string; email: string | null; }
 interface AssignPreview { versionNo: number; weeks: number; frequency: number; days: Array<{ label: string; title: string; focus: string; exercises: string[] }>; }
 
 export default function ProgramsPage() {
-  const { can, isOwner, profile } = useAuth();
+  const { can, isOwner, profile, canPrescribeTraining } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
-  const canCreate = isOwner || can('can_create_programs');
+  const canCreate = canPrescribeTraining;
   const canAssign = isOwner || can('can_manage_codes') || can('can_create_programs') || can('can_edit_programs');
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -153,10 +153,10 @@ export default function ProgramsPage() {
     { key: 'updated', label: 'Atualizado', sortValue: (r) => r.updated_at, render: (r) => <span className="small secondary">{formatRelativeDays(r.updated_at)}</span> },
     { key: 'actions', label: 'Ações', align: 'right', render: (r) => (
       <div className="table-actions">
-        <Link href={`/treinos/${r.id}`} className="btn btn-secondary btn-sm"><Edit3 size={14} /> {(isOwner || (r.created_by === profile?.id)) ? 'Editar' : 'Visualizar'}</Link>
+        <Link href={`/treinos/${r.id}`} className="btn btn-secondary btn-sm"><Edit3 size={14} /> {(canPrescribeTraining && r.created_by === profile?.id) ? 'Editar' : 'Visualizar'}</Link>
         {canAssign && r.status === 'published' && r.current_version?.status === 'published' ? <button className="btn btn-ghost btn-icon btn-sm" title="Atribuir a alunos" onClick={() => void openAssign(r)}><Send size={15} /></button> : null}
         {canCreate ? <button className="btn btn-ghost btn-icon btn-sm" title="Duplicar" onClick={() => openClone(r)}><Copy size={15} /></button> : null}
-        {(isOwner || r.created_by === profile?.id) ? <button className="btn btn-ghost btn-icon btn-sm" title={r.status === 'archived' ? 'Restaurar' : 'Arquivar'} onClick={() => setArchiveTarget(r)}>{r.status === 'archived' ? <RotateCcw size={15} /> : <Archive size={15} />}</button> : null}
+        {(isOwner || (canPrescribeTraining && r.created_by === profile?.id)) ? <button className="btn btn-ghost btn-icon btn-sm" title={r.status === 'archived' ? 'Restaurar' : 'Arquivar'} onClick={() => setArchiveTarget(r)}>{r.status === 'archived' ? <RotateCcw size={15} /> : <Archive size={15} />}</button> : null}
         {isOwner ? <button className="btn btn-ghost btn-icon btn-sm" title="Excluir definitivamente" onClick={() => setDeleteTarget(r)}><Trash2 size={15} color="var(--color-error)" /></button> : null}
       </div>
     ) },
@@ -165,7 +165,7 @@ export default function ProgramsPage() {
   return (
     <div className="stack">
       <PageHeader title="Treinos personalizados" subtitle="Monte programas completos com semanas, mesociclos, blocos, métodos, cardio e periodização. Tudo é editável — inclusive os treinos iniciais." actions={canCreate ? <Button icon={Plus} loading={creating} onClick={() => void createNew()}>Novo treino</Button> : undefined} />
-      {!canCreate && !can('can_edit_programs') && !isOwner ? <Notice tone="warning">Seu perfil possui acesso somente para visualização dos treinos vinculados aos seus alunos.</Notice> : null}
+      {!canPrescribeTraining ? <Notice tone="warning">{isOwner ? 'A prescrição de treinos é exclusiva de profissional de Educação Física com registro CREF verificado (regra profissional brasileira). Como proprietária, você pode visualizar, atribuir treinos já publicados, gerenciar códigos e arquivar — para criar, editar ou publicar, cadastre o profissional em Treinadores (com CREF) e verifique o registro.' : 'Seu registro CREF ainda não foi verificado pela proprietária (ou faltam permissões de criação/edição de treinos). Você pode consultar os treinos vinculados aos seus alunos, mas não prescrever até a verificação.'}</Notice> : null}
       <div className="table-card">
         <div className="table-toolbar"><div className="search-box"><Search size={16} /><Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por nome ou objetivo…" /></div></div>
         <div style={{ padding: '10px 16px 12px' }}><Tabs value={tab} onChange={setTab} tabs={[{ id: 'all', label: 'Todos', count: rows.length }, { id: 'published', label: 'Publicados', count: rows.filter((r) => r.status === 'published').length }, { id: 'draft', label: 'Rascunhos', count: rows.filter((r) => r.status === 'draft').length }, { id: 'archived', label: 'Arquivados', count: rows.filter((r) => r.status === 'archived').length }]} /></div>

@@ -15,7 +15,7 @@ import { WEEKDAYS, dayTotals, mealTotals, weekdayLabel, type DietDayRow, type Di
 const EMPTY_MEAL_FORM = { name: '', time_label: '', instructions: '', notes: '', photo_path: '' };
 
 export function DietBuilder({ planId }: { planId: string }) {
-  const { user, isOwner, canManageNutrition, nutritionistProfile } = useAuth();
+  const { user, canManageNutrition } = useAuth();
   const { toast } = useToast();
   const [plan, setPlan] = useState<DietPlanDetail | null>(null);
   const [versions, setVersions] = useState<DietVersionRow[]>([]);
@@ -39,7 +39,7 @@ export function DietBuilder({ planId }: { planId: string }) {
 
   const activeVersion = useMemo(() => versions.find((v) => v.id === activeVersionId) ?? null, [versions, activeVersionId]);
   const canEdit = canManageNutrition && Boolean(plan) && activeVersion?.status === 'draft';
-  const canPrescribe = canManageNutrition && (isOwner || nutritionistProfile?.verification_status === 'verified');
+  const canPrescribe = canManageNutrition;
 
   const loadVersion = useCallback(async (versionId: string, notes?: string | null) => {
     setVersionLoading(true);
@@ -330,7 +330,7 @@ export function DietBuilder({ planId }: { planId: string }) {
         )}
       />
 
-      {!canPrescribe ? <Notice tone="warning">Sua verificação profissional ainda não foi aprovada pela proprietária. O plano está em modo somente leitura e você não pode editar nem publicar dietas.</Notice> : null}
+      {!canPrescribe ? <Notice tone="warning">Modo somente leitura: a prescrição de dietas é exclusiva de nutricionista com registro CRN verificado e vinculada ao aluno (regra do CFN). A proprietária pode consultar o histórico, mas não editar nem publicar dietas.</Notice> : null}
       {plan.status === 'archived' ? <Notice tone="warning">Este plano está arquivado. Reative-o na lista de planos para voltar a publicar novas versões.</Notice> : null}
       {activeVersion?.status === 'draft' && canEdit ? <Notice tone="info">Editando o rascunho {activeVersionLabel}. Cada alteração é gravada no banco imediatamente; o aluno continua vendo a última versão publicada até você clicar em “Publicar dieta”.</Notice> : null}
       {activeVersion && activeVersion.status !== 'draft' ? <Notice tone="info">Você está vendo a versão {activeVersion.version_no} {activeVersion.status === 'published' ? 'publicada' : 'anterior (substituída)'} em modo somente leitura. Para alterar sem mexer no histórico, crie uma nova versão em rascunho.</Notice> : null}

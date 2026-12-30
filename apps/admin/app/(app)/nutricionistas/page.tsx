@@ -11,7 +11,7 @@ import { publicMediaUrl, supabase } from '@/lib/supabase';
 import { adminCreateUser, setAccountStatus } from '@/lib/admin-api';
 
 interface NutritionistRow extends Profile { nutri?: NutritionistProfile | null; linkedIds: string[]; }
-const COUNCILS = ['CRN', 'CRN-3', 'CRN-1', 'CRN-2', 'CRN-4', 'CRN-5', 'CRN-6', 'CRN-7', 'CRN-8', 'CRN-9', 'CRN-10', 'Outro'];
+const COUNCILS = ['CRN', 'CRN-1', 'CRN-2', 'CRN-3', 'CRN-4', 'CRN-5', 'CRN-6', 'CRN-7', 'CRN-8', 'CRN-9', 'CRN-10'];
 
 function genPassword() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
@@ -95,6 +95,9 @@ export default function NutritionistsPage() {
   const saveEdit = async () => {
     if (!editTarget) return;
     if (editForm.full_name.trim().length < 3) { setEditError('Informe o nome completo.'); return; }
+    if (editForm.professional_registration.trim().length < 3) { setEditError('Informe o número do registro profissional no CRN.'); return; }
+    if (editForm.registration_uf.trim().length !== 2) { setEditError('Informe a UF do registro com 2 letras.'); return; }
+    if (!/^CRN/i.test(editForm.council.trim())) { setEditError('O conselho da nutricionista deve ser o CRN.'); return; }
     setBusy(true); setEditError(null);
     try {
       const { error: pe } = await supabase.from('profiles').update({ full_name: editForm.full_name.trim(), display_name: editForm.full_name.trim(), phone: editForm.phone.trim() || null }).eq('id', editTarget.id);
@@ -108,6 +111,13 @@ export default function NutritionistsPage() {
   };
 
   const setVerification = async (row: NutritionistRow, status: NutritionistProfile['verification_status']) => {
+    if (status === 'verified') {
+      const n = row.nutri;
+      if (!n || n.professional_registration.trim().length < 3 || n.registration_uf.trim().length !== 2 || !/^CRN/i.test(n.council)) {
+        toast('Cadastre o número do CRN, conselho CRN e UF em “Editar dados” antes de verificar.', 'error');
+        return;
+      }
+    }
     try {
       const { error } = await supabase.from('nutritionist_profiles').update({
         verification_status: status, verified_at: status === 'verified' ? new Date().toISOString() : null, verified_by: status === 'verified' ? user?.id ?? null : null,

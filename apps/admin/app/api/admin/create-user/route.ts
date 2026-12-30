@@ -35,8 +35,16 @@ export async function POST(request: Request) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: 'E-mail inválido.' }, { status: 400 });
     if (password.length < 8) return NextResponse.json({ error: 'A senha temporária deve ter pelo menos 8 caracteres.' }, { status: 400 });
     if (fullName.length < 3) return NextResponse.json({ error: 'Informe o nome completo.' }, { status: 400 });
+    const registration = (body?.professional_registration ?? '').trim();
+    const registrationUf = (body?.registration_uf ?? '').trim().toUpperCase();
+    const councilDefault = role === 'nutritionist' ? 'CRN' : 'CREF';
+    const council = ((body?.council ?? '').trim().toUpperCase() || councilDefault);
     if (role === 'coach' || role === 'nutritionist') {
       if (!isOwner) return NextResponse.json({ error: role === 'nutritionist' ? 'Somente a proprietária pode cadastrar nutricionistas.' : 'Somente a proprietária pode cadastrar personais.' }, { status: 403 });
+      if (registration.length < 3) return NextResponse.json({ error: `Informe o número do registro profissional (${councilDefault}).` }, { status: 400 });
+      if (!/^[A-Z]{2}$/.test(registrationUf)) return NextResponse.json({ error: 'Informe a UF do registro profissional com 2 letras.' }, { status: 400 });
+      if (role === 'nutritionist' && !council.startsWith('CRN')) return NextResponse.json({ error: 'Nutricionista deve informar registro no conselho CRN.' }, { status: 400 });
+      if (role === 'coach' && !council.startsWith('CREF')) return NextResponse.json({ error: 'Profissional de Educação Física deve informar registro no conselho CREF.' }, { status: 400 });
     } else if (!isOwner) {
       if (!isCoach) return NextResponse.json({ error: 'Sem permissão para cadastrar alunos.' }, { status: 403 });
       const { data: perm } = await userClient.from('coach_permissions').select('can_manage_students').eq('user_id', callerId).maybeSingle();
@@ -52,18 +60,29 @@ export async function POST(request: Request) {
     const newUserId = created.user.id;
     await admin.from('profiles').upsert({ id: newUserId, email, full_name: fullName, display_name: fullName, phone: body?.phone ?? null, status: 'active' }, { onConflict: 'id' });
     if (role === 'coach') {
+      const verification = body?.verification_status === 'verified' ? 'verified' : 'pending';
       await admin.from('user_roles').delete().eq('user_id', newUserId).eq('role', 'student');
       await admin.from('user_roles').upsert({ user_id: newUserId, role: 'coach', created_by: callerId }, { onConflict: 'user_id,role' });
       await admin.from('coach_permissions').upsert({ user_id: newUserId, ...DEFAULT_COACH_PERMISSIONS, updated_by: callerId }, { onConflict: 'user_id' });
+      await admin.from('coach_profiles').upsert({
+        user_id: newUserId,
+        professional_registration: registration,
+        council,
+        registration_uf: registrationUf,
+        specialty: (body?.specialty ?? '').trim() || null,
+        verification_status: verification,
+        verified_at: verification === 'verified' ? new Date().toISOString() : null,
+        verified_by: verification === 'verified' ? callerId : null,
+      }, { onConflict: 'user_id' });
     } else if (role === 'nutritionist') {
       const verification = body?.verification_status === 'verified' ? 'verified' : 'pending';
       await admin.from('user_roles').delete().eq('user_id', newUserId).eq('role', 'student');
       await admin.from('user_roles').upsert({ user_id: newUserId, role: 'nutritionist', created_by: callerId }, { onConflict: 'user_id,role' });
       await admin.from('nutritionist_profiles').upsert({
         user_id: newUserId,
-        professional_registration: (body?.professional_registration ?? '').trim(),
-        council: (body?.council ?? '').trim(),
-        registration_uf: (body?.registration_uf ?? '').trim().toUpperCase().slice(0, 2),
+        professional_registration: registration,
+        council,
+        registration_uf: registrationUf,
         specialty: (body?.specialty ?? '').trim() || null,
         verification_status: verification,
         verified_at: verification === 'verified' ? new Date().toISOString() : null,

@@ -17,8 +17,8 @@ const DAYS = [{ value: 0, label: 'Segunda-feira' }, { value: 1, label: 'Terça-f
 
 export default function TemplateEditorPage() {
   const params = useParams<{ id: string }>(); const id = params?.id ?? '';
-  const { isOwner, can, profile } = useAuth(); const { toast } = useToast();
-  const allowed = isOwner || can('can_create_programs') || can('can_edit_programs');
+  const { isOwner, canPrescribeTraining } = useAuth(); const { toast } = useToast();
+  const allowed = canPrescribeTraining;
   const [meta, setMeta] = useState<TemplateMeta | null>(null);
   const [days, setDays] = useState<DayState[]>([]);
   const [exercises, setExercises] = useState<ExOption[]>([]);
@@ -88,7 +88,7 @@ export default function TemplateEditorPage() {
   return (
     <div className="stack">
       <PageHeader title={allowed ? 'Editar modelo de treino' : 'Visualizar modelo'} subtitle={`${meta?.name}${meta?.is_seed ? ' · modelo inicial editável' : ''}`} actions={<><Link href="/modelos" className="btn btn-secondary"><ArrowLeft size={16} /> Voltar</Link>{allowed ? <Button icon={Save} loading={saving} onClick={() => void save()}>Salvar modelo</Button> : null}</>} />
-      {!allowed ? <Notice tone="info">Somente a proprietária ou treinadores com permissão de criação/edição podem alterar este modelo.</Notice> : null}
+      {!allowed ? <Notice tone="info">{isOwner ? 'Modo visualização: modelos de treino são conteúdo de prescrição e só podem ser alterados por profissional de Educação Física com registro CREF verificado (regra profissional brasileira). A proprietária administra o sistema, mas não prescreve sem o registro.' : 'Este modelo está em modo de visualização. Somente profissional com CREF verificado e permissão de treinos pode alterá-lo.'}</Notice> : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
       {dirty && allowed ? <Notice tone="warning">Há alterações não salvas neste modelo.</Notice> : null}
       <div className="card stack">

@@ -12,7 +12,7 @@ import { publicMediaUrl, supabase, uploadMedia } from '@/lib/supabase';
 const EMPTY_FORM = { name: '', category_id: '', reference_portion: '100', reference_unit: 'g', calories_kcal: '', protein_g: '', carbs_g: '', fat_g: '', fiber_g: '', source_name: '', source_url: '', photo_path: '' };
 
 export default function FoodsPage() {
-  const { canManageNutrition, isOwner, isNutritionist, nutritionistProfile } = useAuth(); const { toast } = useToast();
+  const { user, canManageNutrition, isOwner } = useAuth(); const { toast } = useToast();
   const [foods, setFoods] = useState<Food[]>([]); const [categories, setCategories] = useState<FoodCategory[]>([]); const [loading, setLoading] = useState(true); const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState(''); const q = useDebouncedValue(search); const [category, setCategory] = useState('all'); const [tab, setTab] = useState<'active' | 'archived' | 'all'>('active');
   const [modalOpen, setModalOpen] = useState(false); const [editing, setEditing] = useState<Food | null>(null); const [form, setForm] = useState(EMPTY_FORM); const [file, setFile] = useState<File | null>(null); const [busy, setBusy] = useState(false); const [formError, setFormError] = useState<string | null>(null);
@@ -72,7 +72,7 @@ export default function FoodsPage() {
         const { error } = await supabase.from('foods').update(payload).eq('id', editing.id); if (error) throw error;
         toast('Alimento atualizado.', 'success');
       } else {
-        const { error } = await supabase.from('foods').insert({ ...payload, created_by: isOwner || isNutritionist ? undefined : null }); if (error) throw error;
+        const { error } = await supabase.from('foods').insert({ ...payload, created_by: user?.id ?? null }); if (error) throw error;
         toast('Alimento cadastrado na biblioteca.', 'success');
       }
       setModalOpen(false); await load();
@@ -116,7 +116,7 @@ export default function FoodsPage() {
   return (
     <div className="stack">
       <PageHeader title="Biblioteca de alimentos" subtitle="Cadastre alimentos com foto, porção de referência, valores nutricionais e fonte. Os valores são calculados conforme a quantidade usada em cada refeição." actions={<><Button variant="secondary" icon={RefreshCw} onClick={() => void load()} loading={loading}>Atualizar</Button>{!locked ? <Button icon={Plus} onClick={openCreate}>Novo alimento</Button> : null}</>} />
-      {isNutritionist && !isOwner && nutritionistProfile?.verification_status !== 'verified' ? <Notice tone="warning">Sua verificação profissional ainda não foi aprovada. A biblioteca fica disponível para consulta; cadastro e edição são liberados após a verificação.</Notice> : null}
+      {!canManageNutrition ? <Notice tone="warning">{isOwner ? 'A biblioteca de alimentos é mantida pela equipe de nutrição. Como proprietária, você pode consultar; cadastro e edição exigem nutricionista com registro CRN verificado.' : 'Sua verificação profissional (CRN) ainda não foi aprovada. A biblioteca fica disponível para consulta; cadastro e edição são liberados após a verificação.'}</Notice> : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
       <div className="table-card">
         <div className="table-toolbar">
